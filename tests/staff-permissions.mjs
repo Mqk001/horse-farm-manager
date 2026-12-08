@@ -27,7 +27,9 @@ async function request(path,method='GET',body){const r=await fetch(base+path,{me
 for(const [path,method,body] of [['/api/horses','POST',{name:'Forbidden'}],[`/api/horses/${horse.id}`,'PUT',{name:'Forbidden'}],[`/api/horses/${horse.id}`,'DELETE']])assert.equal((await request(path,method,body)).status,403);
 assert.equal((await db.horse.findUnique({where:{id:horse.id}})).name,'Permission test horse');
 assert.equal((await request(`/api/horses/${horse.id}`)).status,200);
-for(const path of ['rides','washes'])assert.equal((await request(`/api/${path}`,'POST',{horseId:horse.id,dateTime:new Date().toISOString(),riderName:'Staff tester',type:'GROOM'})).status,200);
+const activity={horseId:horse.id,dateTime:new Date().toISOString()};
+assert.equal((await request('/api/rides','POST',{...activity,riderName:'Staff tester',rideType:'FLAT'})).status,200);
+assert.equal((await request('/api/washes','POST',{...activity,type:'GROOM_ONLY'})).status,200);
 assert.equal(await db.rideLog.count({where:{horseId:horse.id}}),1);assert.equal(await db.washLog.count({where:{horseId:horse.id}}),1);
 for(const page of ['/horses/new',`/horses/${horse.id}/edit`])assert.ok((await request(page)).data.includes('Manager access required'));
 const staffDetail=(await request(`/horses/${horse.id}`)).data;
@@ -41,14 +43,14 @@ await db.farmMember.update({where:{farmId_userId:{farmId:staffFarm.id,userId:use
 const forms=[...managerCare.matchAll(/<form\b[^>]*>([\s\S]*?)<\/form>/g)].map(m=>m[1]);
 const create=createForm;
 const reschedule=forms.find(f=>f.includes(item.id)&&f.includes('name="nextDueDate"'));
-const complete=forms.find(f=>f.includes(item.id)&&!f.includes('name="nextDueDate"'));
+const complete=forms.find(f=>f.includes(item.id)&&f.includes('name="expectedDueDate"'));
 assert.ok(create&&reschedule&&complete,'Real server action forms rendered');
 async function action(form,data){const fd=new FormData();fd.set(form.match(/name="(\$ACTION_ID_[^"]+)"/)[1],'');for(const [k,v]of Object.entries(data))fd.set(k,v);const r=await fetch(base+'/care',{method:'POST',headers:{cookie,origin:base},body:fd});await r.text();return r.status;}
 assert.equal(await action(create,{horseId:horse.id,itemType:'OTHER',itemName:'Forbidden task',nextDueDate:'2026-12-01'}),500);
 assert.equal(await action(reschedule,{id:item.id,nextDueDate:'2026-12-01'}),500);
 assert.equal(await db.vetItem.count({where:{horseId:horse.id}}),1);
 assert.equal((await db.vetItem.findUnique({where:{id:item.id}})).nextDueDate.toISOString().slice(0,10),'2026-11-01');
-assert.equal(await action(complete,{id:item.id}),200);assert.ok((await db.vetItem.findUnique({where:{id:item.id}})).lastDoneDate);
+assert.equal(await action(complete,{id:item.id,expectedDueDate:item.nextDueDate.toISOString()}),200);assert.ok((await db.vetItem.findUnique({where:{id:item.id}})).lastDoneDate);
 console.log('PASS: staff reads, ride/groom logging and care completion; horse CRUD and direct care scheduling/rescheduling denied with unchanged data');
 assert.equal((await request('/api/farms/active','POST',{farmId:managerFarm.id})).status,200);cookie=`${session}; reinwell_farm=${managerFarm.id}`;
 assert.equal((await request('/api/me')).data.farm.role,'MANAGER');

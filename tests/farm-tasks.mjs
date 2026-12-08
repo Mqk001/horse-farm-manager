@@ -9,7 +9,7 @@ const db = new PrismaClient({ datasources: { db: { url } } });
 const suffix = Date.now();
 const manifest = JSON.parse(await readFile(new URL('../.next/server/server-reference-manifest.json', import.meta.url), 'utf8'));
 function actionId(name) {
-  const entry = Object.entries(manifest.node).find(([, action]) => action.exportedName === name && action.filename === 'app/team/actions.ts');
+  const entry = Object.entries(manifest.node).find(([, action]) => action.exportedName === name && action.filename === 'app/(workspace)/team/actions.ts');
   assert.ok(entry, `Compiled action ${name}`); return entry[0];
 }
 async function action(name, values, cookie, path = "/team") {

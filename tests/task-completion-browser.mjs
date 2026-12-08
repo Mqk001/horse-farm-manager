@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { PrismaClient } from '@prisma/local-client';
 import bcrypt from 'bcryptjs';
@@ -33,7 +34,10 @@ try {
   const page = await context.newPage(), errors = [];
   page.on('pageerror', error => errors.push(error.message));
   let navigations = 0, reconciliations = 0;
-  page.on('request', request => { if (request.headers().rsc === '1' && new URL(request.url()).pathname === '/dashboard') reconciliations++; });
+  page.on('request', request => {
+    const headers = request.headers();
+    if (headers.rsc === '1' && !headers['next-router-prefetch'] && new URL(request.url()).pathname === '/dashboard') reconciliations++;
+  });
   page.on('request', request => { if (request.isNavigationRequest() && request.resourceType() === 'document') navigations++; });
   await page.goto(base + '/dashboard');
   const navigationBaseline = navigations;
@@ -46,6 +50,7 @@ try {
     await route.continue();
   });
   await button(tasks[0].title).click();
+  await expect(page.getByText(`${tasks[0].title} · Saving completion…`, { exact: true })).toBeVisible();
   await expect(button(tasks[1].title)).toBeEnabled();
   await expect(page.getByText(/waiting for (approval|confirmation)/i)).toHaveCount(0);
   await button(tasks[1].title).click();
@@ -63,12 +68,38 @@ try {
   await page.reload();
   await expect(button(tasks[0].title)).toHaveCount(0);
   await expect(button(tasks[1].title)).toHaveCount(0);
-  await page.route('**/api/tasks/complete', route => route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Temporary save failure.' }) }));
+  const completionRequests = url => url.pathname === '/api/tasks/complete';
+  let failedRequestId, verifications = 0, retried = false;
+  await page.route(completionRequests, route => {
+    if (route.request().method() === 'GET') {
+      if (++verifications > 1) return route.continue();
+    } else {
+      const { requestId, farmId } = route.request().postDataJSON();
+      assert.equal(farmId, farms[0].id);
+      if (failedRequestId) {
+        assert.equal(requestId, failedRequestId, 'A verified retry reuses the original request ID');
+        retried = true;
+        return route.continue();
+      }
+      failedRequestId = requestId;
+    }
+    return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Temporary save failure.' }) });
+  });
   await button(tasks[2].title).click();
+  const statusButton = page.getByRole('button', { name: 'Check completion status', exact: true });
+  await expect(statusButton).toBeEnabled();
+  await expect(button(tasks[2].title)).toBeDisabled();
+  assert.equal((await db.farmTask.findUniqueOrThrow({ where: { id: tasks[2].id } })).completedAt, null);
+  await page.reload();
+  await expect(button(tasks[2].title)).toBeDisabled();
+  await statusButton.click();
   await expect(page.locator('form p[role=alert]')).toContainText('Previous view restored');
   await expect(button(tasks[2].title)).toBeEnabled();
-  assert.equal((await db.farmTask.findUniqueOrThrow({ where: { id: tasks[2].id } })).completedAt, null);
-  await page.unroute('**/api/tasks/complete');
+  await button(tasks[2].title).click();
+  await expect(button(tasks[2].title)).toBeHidden();
+  await expect.poll(() => retried).toBe(true);
+  await expect.poll(async () => Boolean((await db.farmTask.findUniqueOrThrow({ where: { id: tasks[2].id } })).completedAt)).toBe(true);
+  await page.unroute(completionRequests);
   // A save finishing after route unmount still invalidates prefetched views.
   let releaseNavigation;
   const navigationHold = new Promise(resolve => { releaseNavigation = resolve; });
@@ -87,21 +118,20 @@ try {
   await page.getByRole('link', { name: 'Overview', exact: true }).click();
   await expect(page.getByRole('heading', { name: /Good (morning|afternoon|evening)/ })).toBeVisible();
   await expect(button(tasks[4].title)).toHaveCount(0);
-  // Persist the request, then lose its response. Timeout must unlock the UI and
-  // explain the uncertain outcome; a reload must show the actual saved state.
-  let finish;
-  const lost = new Promise(resolve => { finish = resolve; });
-  await page.route('**/api/tasks/complete', async route => {
-    const response = await route.fetch();
-    await lost;
-    await route.fulfill({ response }).catch(() => {});
+  // Persist the request and lose the response. The read-only check must confirm
+  // the completion without offering a second mutation.
+  let lostResponsePosts = 0;
+  await page.route(completionRequests, async route => {
+    if (route.request().method() === 'GET') return route.continue();
+    lostResponsePosts++;
+    assert.ok((await route.fetch()).ok());
+    await route.abort('failed');
   });
   await button(tasks[3].title).click();
-  await expect(page.locator('form p[role=alert]').last()).toContainText('request took too long', { timeout: 20000 });
-  await expect(button(tasks[3].title)).toBeEnabled();
-  await expect(button(tasks[2].title)).toBeEnabled();
-  finish();
-  await page.unroute('**/api/tasks/complete');
+  await expect(button(tasks[3].title)).toBeHidden();
+  await expect(page.locator('[data-optimistic-pending="true"]')).toHaveCount(0);
+  assert.equal(lostResponsePosts, 1);
+  await page.unroute(completionRequests);
   await page.reload();
   await expect(button(tasks[3].title)).toHaveCount(0);
   await button('One-off care for Completion horse').first().click();
@@ -110,9 +140,9 @@ try {
   await page.reload();
   await expect(button('One-off care for Completion horse')).toHaveCount(0);
   assert.equal(await db.careCompletion.count({ where: { careItemId: care.id } }), 1);
-  async function post(kind, fields, headers = { origin: base }) {
+  async function post(kind, fields, headers = { origin: base }, scope = {}) {
     const cookie = (await context.cookies()).map(item => `${item.name}=${item.value}`).join('; ');
-    return context.request.post(base + '/api/tasks/complete', { headers: { ...headers, cookie }, data: { kind, fields } });
+    return context.request.post(base + '/api/tasks/complete', { headers: { ...headers, cookie }, data: { kind, fields, ...scope } });
   }
   const original = await db.farmTask.findUniqueOrThrow({ where: { id: tasks[0].id } });
   assert.equal((await post('farm', { id: tasks[0].id })).status(), 200);
@@ -124,16 +154,30 @@ try {
   assert.equal((await anonymous.request.post(base + '/api/tasks/complete', { data: { kind: 'farm', fields: { id: tasks[2].id } } })).status(), 401);
   assert.equal((await post('care', { id: recurring.id })).status(), 400);
   assert.equal((await post('care', { id: recurring.id, expectedDueDate: due.toISOString(), cost: '-1' })).status(), 400);
-  assert.equal((await post('care', { id: recurring.id, expectedDueDate: due.toISOString() })).status(), 200);
+  const scope = { farmId: farms[0].id, requestId: randomUUID() };
+  const occurrence = { id: recurring.id, expectedDueDate: due.toISOString() };
+  async function verify(overrides = {}) {
+    const params = new URLSearchParams({ kind: 'care', ...scope, ...occurrence, ...overrides });
+    const cookie = (await context.cookies()).map(item => `${item.name}=${item.value}`).join('; ');
+    return context.request.get(base + `/api/tasks/complete?${params}`, { headers: { cookie } });
+  }
+  assert.deepEqual(await (await verify()).json(), { status: 'retryable' });
+  assert.equal((await verify({ farmId: farms[1].id })).status(), 409);
+  assert.equal((await post('care', occurrence, undefined, { ...scope, farmId: farms[1].id })).status(), 409);
+  assert.equal((await post('care', occurrence, undefined, scope)).status(), 200);
+  assert.deepEqual(await (await verify()).json(), { status: 'completed' });
+  assert.equal((await post('care', occurrence, undefined, scope)).status(), 200);
   assert.equal((await post('care', { id: recurring.id, expectedDueDate: due.toISOString() })).status(), 409);
   assert.equal(await db.careCompletion.count({ where: { careItemId: recurring.id } }), 1);
-  assert.ok((await db.vetItem.findUniqueOrThrow({ where: { id: recurring.id } })).nextDueDate > new Date());
+  const following = (await db.vetItem.findUniqueOrThrow({ where: { id: recurring.id } })).nextDueDate;
+  assert.ok(following > new Date());
+  assert.deepEqual(await (await verify({ expectedDueDate: following.toISOString() })).json(), { status: 'retryable' });
   await page.reload();
   const next = button('Recurring care for Completion horse').first();
   await expect(next).toBeVisible();
   await expect(next).toBeEnabled();
   assert.deepEqual(errors, []);
-  console.log('PASS: staff completion persists after reload; no approval or page reload; unrelated work usable during delayed save; rejection and 15-second lost-response recovery; farm retry idempotency; care stale/duplicate protection; recurrence; authentication, cross-farm and origin boundaries.');
+  console.log('PASS: concurrent task saves, verified retry with original request ID after reload, recovery from a lost committed response, farm and care idempotency, occurrence scoping, authentication, farm selection, and origin boundaries.');
 } finally {
   await browser?.close();
   await db.farm.deleteMany({ where: { id: { in: farms.map(farm => farm.id) } } });

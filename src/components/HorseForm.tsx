@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { HorsePhotoPicker } from './HorsePhotoPicker';
 import { Breadcrumbs } from './Breadcrumbs';
 import { Dialog } from './Dialog';
+import { InteriorHeader } from './InteriorHeader';
+import { Sparkles } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 export type HorseFields = { photo?: string | null; id: string; name: string; breed: string | null; age: number | null; colorMarkings: string | null; notes: string | null; status: string; rideIntervalDays: number; washIntervalDays: number };
@@ -61,23 +63,23 @@ export function HorseForm({ horse }: { horse?: HorseFields }) {
         if (busy) { preventDefault(); return; }
         if (dirty) { preventDefault(); setDiscardTarget(href); }
       }} />}
-      <p className="eyebrow">The stable</p><h1 className="mt-3 font-display text-4xl">{horse ? 'Edit ' + horse.name : 'Welcome a new horse'}</h1>
-      <p className="mb-8 mt-3 text-sm text-[#667169]">Set profile details and ride and grooming intervals.</p>
-      <form onSubmit={submit} onChange={() => setDirty(true)} className="reinwell-form premium-card rounded-3xl p-5 sm:p-8">
-        <fieldset disabled={busy} className="grid gap-5 sm:grid-cols-2">
-          <legend className="mb-5 font-display text-2xl">Profile details</legend>
+      <InteriorHeader title={horse ? 'Edit ' + horse.name : 'Welcome a new horse'} description="Set profile details and ride and grooming intervals." icon={<Sparkles className="h-5 w-5" />} />
+      <form onSubmit={submit} onChange={() => setDirty(true)} className="reinwell-form premium-card rounded-2xl p-4 sm:p-7">
+        <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
+          <legend className="mb-4 font-display text-2xl">Profile details</legend>
           <HorsePhotoPicker horse={horse} value={photo} onBusyChange={setPhotoBusy} onChange={value => { setPhoto(value); setDirty(true); }} />
           <label>Name<input name="name" required maxLength={100} pattern=".*\S.*" defaultValue={horse?.name} /></label>
           <label>Breed<input name="breed" defaultValue={horse?.breed ?? ''} placeholder="e.g. Thoroughbred" /></label>
           <label>Age in years<input name="age" type="number" min="0" max="50" defaultValue={horse?.age ?? ''} /></label>
           <label>Color & markings<input name="colorMarkings" defaultValue={horse?.colorMarkings ?? ''} /></label>
           <label className="sm:col-span-2">Status<select name="status" defaultValue={horse?.status ?? 'ACTIVE'}>{['ACTIVE', 'IN_TRAINING', 'RESTING', 'MEDICAL_HOLD', 'RETIRED'].map(status => <option key={status} value={status}>{status.replaceAll('_', ' ').toLowerCase()}</option>)}</select></label>
+          <h2 className="mt-1 border-t border-line pt-4 font-display text-2xl sm:col-span-2">Care cadence</h2>
           <label>Ride interval (days)<input name="rideIntervalDays" type="number" min="1" required defaultValue={horse?.rideIntervalDays ?? 3} /></label>
           <label>Grooming interval (days)<input name="washIntervalDays" type="number" min="1" required defaultValue={horse?.washIntervalDays ?? 14} /></label>
           <label className="sm:col-span-2">Care notes<textarea name="notes" rows={4} defaultValue={horse?.notes ?? ''} placeholder="Temperament, special instructions, or anything worth remembering." /></label>
         </fieldset>
         {error && <p role="alert" className="form-error mt-5">{error}</p>}
-        <div className="mt-7 flex flex-wrap gap-3 border-t border-[#dedbd1] pt-6"><button disabled={busy || photoBusy} className="button-primary">{busy ? 'Saving…' : horse ? 'Save changes' : 'Create profile'}</button><button type="button" disabled={busy || photoBusy} className="button-secondary" onClick={() => dirty ? setDiscardTarget(cancelPath) : router.push(cancelPath)}>Cancel</button></div>
+        <div className="mt-5 flex flex-wrap gap-2.5 border-t border-line pt-4 sm:justify-end"><button disabled={busy || photoBusy} className="button-primary">{busy ? 'Saving…' : horse ? 'Save changes' : 'Create profile'}</button><button type="button" disabled={busy || photoBusy} className="button-secondary" onClick={() => dirty ? setDiscardTarget(cancelPath) : router.push(cancelPath)}>Cancel</button></div>
       </form>
     </div>
     {discardTarget && <Dialog title="Discard profile changes?" onClose={() => setDiscardTarget('')}><p className="text-sm">Your unsaved changes to {horse?.name ?? 'this new horse'} will be lost.</p><div className="mt-6 flex flex-wrap gap-3"><button type="button" className="button-danger" onClick={() => { setDirty(false); router.push(discardTarget); }}>Discard changes</button><button type="button" className="button-secondary" onClick={() => setDiscardTarget('')}>Keep editing</button></div></Dialog>}

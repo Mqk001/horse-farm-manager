@@ -16,7 +16,7 @@ export function DashboardActivity({ horses }: { horses: { id: string; name: stri
       <label className="min-w-0 flex-1">Horse<select value={horseId} onChange={event => setHorseId(event.target.value)}>{horses.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
       <button className="button-primary" disabled={!horse} onClick={() => { setSaved(''); setKind('ride'); }}>Log ride</button>
       <button className="button-secondary" disabled={!horse} onClick={() => { setSaved(''); setKind('groom'); }}>Log grooming</button>
-    </div> : <p className="mt-3 text-sm text-[#657067]">Add an active horse to start logging activity.</p>}
+    </div> : <p className="mt-3 text-sm text-muted">Add an active horse to start logging activity.</p>}
     {saved && <p role="status" className="form-success mt-3">{saved}</p>}
     {kind && horse && <ActivityDialog kind={kind} horseId={horse.id} horseName={horse.name} onClose={() => setKind(null)} onSuccess={() => { setSaved(`${kind === 'ride' ? 'Ride' : 'Grooming'} saved for ${horse.name}.`); setKind(null); router.refresh(); }} />}
   </section>;

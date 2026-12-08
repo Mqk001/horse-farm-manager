@@ -25,3 +25,5 @@ export function activityOverdue(days: number | null, intervalDays: number) {
 export function careStatus(due: Date, now = new Date()) {
   return due < startOfDay(now) ? 'overdue' : due <= endOfDay(now) ? 'today' : 'upcoming';
 }
+
+export const CARE_FORECAST_DAYS = 12;

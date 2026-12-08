@@ -71,7 +71,7 @@ try {
   await expect(notice).toBeVisible();
   assert.ok((await db.farmTask.findUnique({ where: { id: task.id } })).dismissedAt);
   const manifest = JSON.parse(await readFile(new URL('../.next/server/server-reference-manifest.json', import.meta.url), 'utf8'));
-  const entry = Object.entries(manifest.node).find(([, value]) => value.exportedName === 'restoreDismissedTask' && value.filename === 'app/team/actions.ts'); assert.ok(entry);
+  const entry = Object.entries(manifest.node).find(([, value]) => value.exportedName === 'restoreDismissedTask' && value.filename === 'app/(workspace)/team/actions.ts'); assert.ok(entry);
   async function restore(context) {
     const cookie = (await context.cookies()).map(value => `${value.name}=${value.value}`).join('; ');
     assert.equal((await context.request.get(base + '/api/me', { headers: { cookie } })).status(), 200);

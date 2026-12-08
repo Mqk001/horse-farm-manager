@@ -1,5 +1,6 @@
 'use client';
 import { invalidateWorkspaceSnapshot } from '@/lib/workspace-client-cache';
+import { AccountHeading, AccountScreen } from './AccountScreen';
 
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
@@ -46,8 +47,10 @@ export function PasswordRecovery({ reset = false }: { reset?: boolean }) {
     finally { setPending(false); }
   }
   const invalidLink = reset && ready && !token && !success;
-  return <main className="login-page"><div className="login-mark">R</div><section className="login-card">
-    <div className="login-heading"><h1>Reinwell</h1><h2>{reset ? 'Choose a new password' : 'Forgot your password?'}</h2><p>{reset ? 'Use at least 8 characters for your new password.' : 'Enter your account email and we’ll send a reset link.'}</p></div>
+  return <AccountScreen>
+    <AccountHeading title={reset ? 'Choose a new password' : 'Forgot your password?'}>
+      <p>{reset ? 'Use at least 8 characters for your new password.' : 'Enter your account email and we’ll send a reset link.'}</p>
+    </AccountHeading>
     {success ? <p role="status" className="form-success">{reset ? 'Your password has been changed. Sign in with your new password. You have been signed out on all devices.' : 'If an eligible account exists for that email, a reset link will arrive shortly. Check your spam folder too. The link expires in 30 minutes.'}</p> : invalidLink ? <p role="alert" className="form-error">This reset link is missing or invalid. Request a new link below.</p> : <form onSubmit={submit} className="login-form">
       <fieldset disabled={pending || !ready} className="contents">
         {reset ? <><label>New password<input name="password" type="password" required minLength={8} maxLength={128} autoComplete="new-password" /></label><label>Confirm new password<input name="confirmation" type="password" required minLength={8} maxLength={128} autoComplete="new-password" /></label></> : <label>Email address<input name="email" type="email" required maxLength={254} autoComplete="email" placeholder="you@example.com" /></label>}
@@ -55,7 +58,7 @@ export function PasswordRecovery({ reset = false }: { reset?: boolean }) {
         <button className="button-primary login-submit" disabled={pending || !ready}>{pending ? 'Please wait…' : reset ? 'Save new password' : 'Send reset link'}</button>
       </fieldset>
     </form>}
-    {reset && !success && <p className="login-footer"><Link href="/forgot-password" className="underline">Request a new reset link</Link></p>}
+    {reset && !success && <p className="login-footer"><Link href="/forgot-password" className="text-gold underline">Request a new reset link</Link></p>}
     <p className="login-footer"><Link href="/login" className="underline underline-offset-4">Back to sign in</Link></p>
-  </section></main>;
+  </AccountScreen>;
 }

@@ -61,6 +61,7 @@ model Farm {
   horses      Horse[]
   trainers    Trainer[]
   settings    Settings?
+  layout      FarmLayout?
 }
 
 model FarmMember {
@@ -111,6 +112,9 @@ model FarmInvitation {
 }
 
 model Horse {
+  zoneId String?
+  zone FarmZone? @relation(fields: [farmId, zoneId], references: [farmId, id], onDelete: NoAction, onUpdate: NoAction)
+  @@index([farmId, zoneId])
   id                String    @id @default(cuid())
   farmId            String?
   name              String
@@ -223,6 +227,7 @@ model Settings {
 }
 
 model CareCompletion {
+  completionRequestId String? @unique
   completionNotes String?
   productUsed String?
   costCents Int?
@@ -257,6 +262,9 @@ model PasswordResetToken {
 }
 
 model FarmTask {
+  zoneId String?
+  zone FarmZone? @relation(fields: [farmId, zoneId], references: [farmId, id], onDelete: NoAction, onUpdate: NoAction)
+  @@index([farmId, zoneId])
   dismissedAt DateTime?
   id String @id @default(cuid())
   farmId String
@@ -298,4 +306,44 @@ model HorsePhoto {
   version String
   updatedAt DateTime @updatedAt
   horse Horse @relation(fields: [horseId], references: [id], onDelete: Cascade)
+}
+
+// One published map per farm. Existing farms can work without a layout.
+model FarmLayout {
+  farmId    String       @id
+  farm      Farm         @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  version   Int          @default(1)
+  updatedAt DateTime     @updatedAt
+  zones     FarmZone[]
+  image     FarmMapImage?
+}
+
+model FarmZone {
+  id         String     @id
+  farmId     String
+  layout     FarmLayout @relation(fields: [farmId], references: [farmId], onDelete: Cascade)
+  name       String
+  kind       String
+  x          Float
+  y          Float
+  width      Float
+  height     Float
+  capacity   Int?
+  status     String
+  notes      String?
+  sortOrder  Int
+  archivedAt DateTime?
+  horses     Horse[]
+  tasks      FarmTask[]
+
+  @@unique([farmId, id])
+  @@index([farmId, archivedAt, sortOrder])
+}
+
+// Read the version without loading the bounded image bytes with the layout.
+model FarmMapImage {
+  farmId  String     @id
+  layout  FarmLayout @relation(fields: [farmId], references: [farmId], onDelete: Cascade)
+  version String
+  data    Bytes
 }

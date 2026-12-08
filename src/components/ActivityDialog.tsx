@@ -29,7 +29,7 @@ export function ActivityDialog({ horseId, horseName, onClose, onSuccess, kind }:
     } catch (error) { setError(error instanceof Error ? error.message : 'Unable to save.'); setBusy(false); }
   }
   return <Dialog title={ride ? 'Log a ride' : 'Log grooming'} onClose={onClose} busy={busy}>
-    <p className="mb-6 text-sm text-[#667169]">Record care for {horseName}.</p>
+    <p className="mb-6 text-sm text-muted">Record care for {horseName}.</p>
     <form onSubmit={submit} className="reinwell-form">
       <fieldset disabled={busy} className="grid gap-5 sm:grid-cols-2">
         <label className="sm:col-span-2">Date & time<input name="dateTime" type="datetime-local" required defaultValue={date} /></label>

@@ -59,26 +59,28 @@ export function HorseSearchFilters({ query, status, overdue, sort, scope }: { qu
     }
   }
   function submit(event: FormEvent) { event.preventDefault(); navigate(); }
-  return <form className="reinwell-form premium-card mb-6 grid gap-4 rounded-2xl p-4 sm:grid-cols-2" action="/horses" onSubmit={submit} aria-label="Find horses">
+  return <form className="reinwell-form premium-card mb-5 grid gap-x-4 gap-y-3 rounded-2xl p-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))]" action="/horses" onSubmit={submit} aria-label="Find horses">
     <div>
-      <label htmlFor="horse-search">Search horses <span className="font-normal text-[#7b837c]">/ to focus</span></label>
+      <label htmlFor="horse-search">Search horses <span className="font-normal text-muted">/ to focus</span></label>
       <input ref={input} id="horse-search" type="search" name="q" value={text} onChange={event => setText(event.target.value)} onKeyDown={keyboard} maxLength={100} placeholder="Name or breed — typos welcome" autoComplete="off" aria-controls="horse-results" aria-describedby="horse-search-status" className="mt-2" />
 
     </div>
     <label>Status<select name="status" value={status} onChange={event => navigate({ status: event.target.value }, false)}><option value="">All statuses</option>{Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
     <label>Care needs<select name="overdue" value={overdue} onChange={event => navigate({ overdue: event.target.value }, false)}><option value="">All horses</option><option value="yes">Overdue ride or grooming</option></select></label>
     <label>Sort by<select name="sort" value={sort} onChange={event => navigate({ sort: event.target.value }, false)}><option value="">{text.trim() ? 'Best match' : 'Name A–Z'}</option><option value="name-desc">Name Z–A</option><option value="recent">Most recent ride</option></select></label>
-    <div className="flex flex-wrap items-end gap-3"><button className="button-primary" disabled={pending}>Search</button><a className="button-secondary" href="/horses">Clear filters</a></div>
-    <p id="horse-search-status" role="status" className="min-h-12 self-end text-xs text-[#68736b]">{pending ? 'Searching…' : 'Search updates as you type. Enter searches now; ↓ moves to suggestions or results.'}</p>
-    <div className="col-span-full min-h-10">
+    <div className="col-span-full flex flex-wrap items-center gap-x-4 gap-y-2">
+      <button className="button-primary" disabled={pending}>Search</button><a className="button-secondary" href="/horses">Clear filters</a>
+      <p id="horse-search-status" role="status" className="min-h-8 max-w-full text-xs leading-4 text-muted sm:min-h-0">{pending ? 'Searching…' : 'Search updates as you type. Enter searches now; ↓ moves to suggestions or results.'}</p>
+    </div>
+    <div className="col-span-full min-h-10 border-t border-line pt-2">
       {recent.length > 0 ? <div ref={suggestions} className="flex min-h-10 items-center gap-2 overflow-x-auto whitespace-nowrap" aria-label="Recent searches">
-        <p className="px-2 py-1 text-xs text-[#68736b]">Recent searches</p>
-        {recent.map((value, index) => <button key={value} type="button" className="shrink-0 rounded-lg bg-[#e8ede5] px-3 py-2 text-left text-xs hover:bg-[#dbe5d8] focus:bg-[#dbe5d8]" onClick={() => { setText(value); navigate({ q: value }); input.current?.focus(); }} onKeyDown={event => {
+        <p className="px-2 py-1 text-xs text-muted">Recent searches</p>
+        {recent.map((value, index) => <button key={value} type="button" className="shrink-0 rounded-lg bg-control px-3 py-2 text-left text-xs hover:bg-control focus:bg-control" onClick={() => { setText(value); navigate({ q: value }); input.current?.focus(); }} onKeyDown={event => {
           if (event.key === 'Escape') { input.current?.focus(); }
           if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); const buttons = suggestions.current?.querySelectorAll('button'); buttons?.[(index + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length]?.focus(); }
         }}>{value}</button>)}
         <button type="button" className="px-3 py-2 text-xs underline" onClick={() => { setRecent([]); try { sessionStorage.removeItem(storageKey); } catch {} input.current?.focus(); }}>Clear recent searches</button>
-      </div> : <p className="min-h-10 py-2 text-xs text-[#7b837c]">Recent searches stay in this tab.</p>}
+      </div> : <p className="min-h-10 py-2 text-xs text-muted">Recent searches stay in this tab.</p>}
     </div>
   </form>;
 }

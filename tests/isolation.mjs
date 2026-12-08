@@ -66,7 +66,7 @@ for(const form of careForms) {
 // Derive its ID from the compiled action export; never hardcode a build-specific ID.
 const { readFile } = await import('node:fs/promises');
 const manifest = JSON.parse(await readFile(new URL('../.next/server/server-reference-manifest.json', import.meta.url), 'utf8'));
-const createAction = Object.entries(manifest.node).find(([, action]) => action.exportedName === 'createCareItem' && action.filename === 'app/care/actions.ts')?.[0];
+const createAction = Object.entries(manifest.node).find(([, action]) => action.exportedName === 'createCareItem' && action.filename === 'app/(workspace)/care/actions.ts')?.[0];
 assert.ok(createAction, 'Find the compiled createCareItem server action');
 for (const [horseId, expected] of [[b.id, 500], [legacy.id, 500], [a.id, 200]]) {
  const fd = new FormData();

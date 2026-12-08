@@ -27,7 +27,7 @@ export function Dialog({ title, onClose, children, busy = false }: {
         if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) onClose();
       }
     }}>
-      <header className="flex items-center justify-between gap-4 border-b border-[#dedbd1] p-6">
+      <header className="flex items-center justify-between gap-4 border-b border-line p-6">
         <div><p className="eyebrow">Reinwell</p><h2 id={titleId} className="mt-2 font-display text-3xl">{title}</h2></div>
         <button type="button" autoFocus disabled={busy} onClick={onClose} aria-label="Close dialog" className="button-secondary p-3"><X size={18} /></button>
       </header>

@@ -4,10 +4,14 @@ import { NextRequest, NextResponse } from 'next/server';
 
 export async function middleware(request: NextRequest) {
   try {
-    // Only this exact binary image endpoint gets a larger body allowance.
+    // Allow larger binary payloads only on the exact image routes.
     if (request.method === 'POST' && /^\/api\/horses\/[^/]+\/photo$/.test(request.nextUrl.pathname)) {
       if (request.headers.get('content-type')?.toLowerCase() !== 'image/jpeg') throw new PayloadError('Upload a cropped JPEG photo.', 415);
       await boundedBody(request.clone(), 256 * 1024);
+    } else if (request.method === 'PUT' && request.nextUrl.pathname === '/api/farm-map/image') {
+      const type = request.headers.get('content-type')?.toLowerCase();
+      if (type !== 'image/jpeg' && type !== 'image/png' && type !== 'image/webp') throw new PayloadError('Choose a JPEG, PNG, or WebP image.', 415);
+      await boundedBody(request.clone(), 2 * 1024 * 1024);
     } else await validateRequestPayload(request.clone(), request.nextUrl.pathname.startsWith('/api/'));
   }
   catch (error) {
@@ -32,4 +36,4 @@ export async function middleware(request: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'] };
+export const config = { matcher: ['/((?!_next/static|_next/image|media/|favicon.ico).*)'] };
