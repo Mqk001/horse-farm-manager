@@ -110,9 +110,9 @@ export function StableMap<Zone extends StableZone>({ zones, info, imageUrl, imag
     : zones;
   const showPhoto = imageUrl && failedImage !== imageUrl;
   const imageUnavailable = Boolean(imageUrl && !showPhoto);
-  const showDetailPhoto = Boolean(showPhoto && !sample);
 
   return <section aria-label="Stable map" className={`stable-map ${className ?? ''}`} data-view={view} data-layer={layer} data-detail={Boolean(detailOpen && active)}
+    data-aerial={Boolean(showPhoto && !sample)}
     onKeyDown={event => { if (event.key === 'Escape' && selected) { choose(undefined); lastTrigger.current?.focus(); } }}>
     <div className="stable-map-toolbar">
       <div className="stable-map-search">
@@ -177,17 +177,10 @@ export function StableMap<Zone extends StableZone>({ zones, info, imageUrl, imag
       </div>
       {normalized && !matches.length && <p className="stable-map-empty" role="status">No locations match “{query}”.</p>}
     </div>
-    {active && detailOpen && <section id={detailId} aria-label={`${active.name} details`} className="stable-zone-detail"
-      data-photo={showDetailPhoto} style={{
+    {active && detailOpen && <section id={detailId} aria-label={`${active.name} details`} className="stable-zone-detail" style={{
         '--detail-left': `${Math.min(47.5, active.x + active.width + 1.3)}%`,
         '--detail-top': `${Math.min(39, Math.max(10.2, active.marker ? active.marker.y + 1 : active.y + 3))}%`,
       } as React.CSSProperties}>
-      {showDetailPhoto && <div className="reference-detail-photo" style={{
-        backgroundImage: `url("${imageUrl}")`, backgroundSize: '260%',
-        backgroundPosition: `${active.x + active.width * .5}% ${active.y + active.height * .5}%`,
-      }}>
-        <span>{info[active.id]?.complete ? 'Completed' : info[active.id]?.work ? 'Ready for care' : zoneStatus(active.status)}</span>
-      </div>}
       <div className="stable-zone-detail-head">
         <div><h3>{active.name}</h3><p className="stable-detail-kind">{zoneLabel(active)} · {zoneStatus(active.status)}</p></div>
         <button type="button" aria-label="Close details" title="Close details" className="stable-icon-button"

@@ -1,22 +1,29 @@
 'use client';
 
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowDown, ArrowUp, ImagePlus, MapPin, Plus, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ImagePlus, Plus, Scan, ScanLine, X } from 'lucide-react';
+import { mapRectanglesOverlap, moveMapRectangle, resizeMapRectangle, sameMapRectangle, type MapRectangle } from '@/lib/farm-map-geometry';
+import type { FarmMapSuggestion } from '@/lib/farm-map-suggestions';
 import {
   FARM_MAP_IMAGE_INPUT_LIMIT, FARM_MAP_IMAGE_TYPES, FARM_MAP_ZONE_LIMIT, FARM_ZONE_KINDS, FARM_ZONE_STATUSES,
-  type FarmMap, type FarmMapZone,
+  type FarmMap, type FarmMapImageFit, type FarmMapZone,
 } from '@/lib/farm-map-types';
+import { FarmMapCanvas } from './FarmMapCanvas';
+import { FarmMapImageReview } from './FarmMapImageReview';
 
 type Option = { id: string; name: string };
 type Props = { farmId: string; map: FarmMap | null; horses: Option[]; tasks: Option[] };
 
-const numberFields = [
-  { key: 'x', name: 'Left (%)', min: 0, max: 97 },
-  { key: 'y', name: 'Top (%)', min: 0, max: 97 },
-  { key: 'width', name: 'Width (%)', min: 3, max: 100 },
-  { key: 'height', name: 'Height (%)', min: 3, max: 100 },
-] as const;
+const positionButtons = [
+  { label: 'Left', x: -2, y: 0 }, { label: 'Right', x: 2, y: 0 },
+  { label: 'Up', x: 0, y: -2 }, { label: 'Down', x: 0, y: 2 },
+];
+
+const sizeButtons = [
+  { label: 'Narrower', x: -2, y: 0 }, { label: 'Wider', x: 2, y: 0 },
+  { label: 'Shorter', x: 0, y: -2 }, { label: 'Taller', x: 0, y: 2 },
+];
 
 function label(value: string) {
   return value.toLowerCase().replace(/_/g, ' ').replace(/^./, char => char.toUpperCase());
@@ -53,6 +60,12 @@ export function FarmMapEditor({ farmId, map, horses, tasks }: Props) {
   const [selectedId, setSelectedId] = useState(map?.zones[0]?.id ?? '');
   const [version, setVersion] = useState(map?.version ?? 0);
   const [imageUrl, setImageUrl] = useState(map?.imageUrl ?? null);
+  const [imageDraft, setImageDraft] = useState<{ file: File; source: string } | null>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
+  const [drawing, setDrawing] = useState(false);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [suggestionRun, setSuggestionRun] = useState<{ imageUrl: string; items: FarmMapSuggestion[] } | null>(null);
+  const [suggestionError, setSuggestionError] = useState('');
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
@@ -60,6 +73,13 @@ export function FarmMapEditor({ farmId, map, horses, tasks }: Props) {
   const [error, setError] = useState('');
   const selected = zones.find(zone => zone.id === selectedId);
   const selectedIndex = zones.findIndex(zone => zone.id === selectedId);
+  const suggestions = suggestionRun?.imageUrl === imageUrl ? suggestionRun.items.filter(suggestion =>
+    !zones.some(zone => mapRectanglesOverlap(zone, suggestion))) : [];
+  const atZoneLimit = zones.length >= FARM_MAP_ZONE_LIMIT;
+
+  useEffect(() => {
+    if (imageDraft) return () => URL.revokeObjectURL(imageDraft.source);
+  }, [imageDraft]);
 
   function edit(update: Partial<FarmMapZone>) {
     setZones(items => items.map(zone => zone.id === selectedId ? { ...zone, ...update } : zone));
@@ -67,17 +87,49 @@ export function FarmMapEditor({ farmId, map, horses, tasks }: Props) {
     setMessage('');
   }
 
-  function addZone() {
-    if (zones.length >= FARM_MAP_ZONE_LIMIT) return;
-    const id = crypto.randomUUID();
-    const offset = (zones.length % 7) * 7;
-    setZones([...zones, {
-      id, name: `Zone ${zones.length + 1}`, kind: 'PADDOCK', status: 'OPEN', x: 10 + offset, y: 12 + offset,
-      width: 25, height: 22, capacity: null, notes: null, horseIds: [], taskIds: [],
-    }]);
-    setSelectedId(id);
+  function changeGeometry(id: string, rectangle: MapRectangle) {
+    const zone = zones.find(item => item.id === id);
+    if (!zone || sameMapRectangle(zone, rectangle)) return;
+    setZones(items => items.map(item => item.id === id ? { ...item, ...rectangle } : item));
     setDirty(true);
     setMessage('');
+  }
+
+  function addZone(rectangle?: MapRectangle, name = `Zone ${zones.length + 1}`, kind = 'PADDOCK') {
+    if (atZoneLimit) return;
+    const id = crypto.randomUUID();
+    const offset = (zones.length % 5) * 3;
+    setZones([...zones, {
+      ...(rectangle ?? { x: 37.5 + offset, y: 39 + offset, width: 25, height: 22 }),
+      id, name, kind, status: 'OPEN', capacity: null, notes: null, horseIds: [], taskIds: [],
+    }]);
+    setSelectedId(id);
+    setDrawing(false);
+    setDirty(true);
+    setMessage('');
+  }
+
+  function dismissSuggestion(id: string) {
+    setSuggestionRun(run => run && { ...run, items: run.items.filter(item => item.id !== id) });
+  }
+
+  async function suggestZones() {
+    if (!imageUrl || analyzing) return;
+    const image = imageRef.current;
+    setSuggestionError('');
+    if (!image) {
+      setSuggestionError('The aerial image could not be loaded. Reload it or choose another image.');
+      return;
+    }
+    setAnalyzing(true);
+    try {
+      const { analyzeFarmMapImage } = await import('@/lib/farm-map-suggestions');
+      setSuggestionRun({ imageUrl, items: await analyzeFarmMapImage(image) });
+    } catch {
+      setSuggestionError('The aerial image could not be analyzed. You can still draw zones on the map.');
+    } finally {
+      setAnalyzing(false);
+    }
   }
 
   function removeZone() {
@@ -125,18 +177,27 @@ export function FarmMapEditor({ farmId, map, horses, tasks }: Props) {
     }, 'Farm map published.', false);
   }
 
-  async function setImage(event?: ChangeEvent<HTMLInputElement>) {
-    const file = event?.target.files?.[0];
-    if (event) event.target.value = '';
-    if (event && !file) return;
-    if (file && (!FARM_MAP_IMAGE_TYPES.includes(file.type) || file.size > FARM_MAP_IMAGE_INPUT_LIMIT)) {
+  function previewImage(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!FARM_MAP_IMAGE_TYPES.includes(file.type) || file.size > FARM_MAP_IMAGE_INPUT_LIMIT) {
       setError('Choose a JPEG, PNG, or WebP under 2 MiB.');
       return;
     }
+    setError('');
+    setImageDraft({ file, source: URL.createObjectURL(file) });
+  }
+
+  async function setImage(fit?: FarmMapImageFit) {
+    const file = fit && imageDraft?.file;
+    if (fit && !file) return;
     const query = new URLSearchParams({ farmId, expectedVersion: String(version) });
-    await save(`/api/farm-map/image?${query}`, file ? {
+    if (fit) query.set('fit', fit);
+    const saved = await save(`/api/farm-map/image?${query}`, file ? {
       method: 'PUT', headers: { 'Content-Type': file.type }, body: file,
     } : { method: 'DELETE' }, file ? 'Aerial image saved.' : 'Aerial image removed.', true);
+    if (saved) setImageDraft(null);
   }
 
   async function save(url: string, options: RequestInit, success: string, imageChange: boolean) {
@@ -155,10 +216,14 @@ export function FarmMapEditor({ farmId, map, horses, tasks }: Props) {
         return;
       }
       setVersion(result.version);
-      if (imageChange) setImageUrl(result.imageUrl ?? null);
-      else setDirty(false);
+      if (imageChange) {
+        setImageUrl(result.imageUrl ?? null);
+        setSuggestionRun(null);
+        setSuggestionError('');
+      } else setDirty(false);
       setMessage(success);
       router.refresh();
+      return true;
     } catch {
       setError('The connection dropped before confirmation. Check the published map before retrying.');
     } finally {
@@ -173,23 +238,22 @@ export function FarmMapEditor({ farmId, map, horses, tasks }: Props) {
       <section className="premium-card min-w-0 rounded-2xl p-4 sm:p-5" aria-labelledby="farm-map-preview">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 id="farm-map-preview" className="text-lg font-semibold text-ink">Map preview</h2>
-          <button className="button-secondary" type="button" onClick={addZone} disabled={zones.length >= FARM_MAP_ZONE_LIMIT}>
-            <Plus aria-hidden="true" size={16} /> Add zone
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button className={drawing ? 'button-primary' : 'button-secondary'} type="button" aria-pressed={drawing}
+              onClick={() => setDrawing(value => !value)} disabled={atZoneLimit}>
+              <Scan aria-hidden="true" size={16} /> {drawing ? 'Cancel drawing' : 'Draw zone'}
+            </button>
+            <button className="button-secondary" type="button" onClick={() => addZone()} disabled={atZoneLimit}>
+              <Plus aria-hidden="true" size={16} /> Add zone
+            </button>
+          </div>
         </div>
-        <div className="relative isolate aspect-[16/10] overflow-hidden rounded-xl border border-line bg-[#182519]"
-          style={{ backgroundImage: 'linear-gradient(#b7be9830 1px, transparent 1px), linear-gradient(90deg, #b7be9830 1px, transparent 1px)', backgroundSize: '10% 10%' }}>
-          {imageUrl && <img alt="" src={imageUrl} className="absolute inset-0 h-full w-full object-cover opacity-80" onError={event => { event.currentTarget.style.display = 'none'; }} key={imageUrl} />}
-          {zones.length === 0 && <div className="absolute inset-0 grid place-content-center text-center text-sm text-ink">
-            <MapPin aria-hidden="true" size={22} className="mx-auto mb-2 text-gold" />
-            Add a zone to start the layout.
-          </div>}
-          {zones.map(zone => <button key={zone.id} type="button" onClick={() => setSelectedId(zone.id)} aria-label={`Edit ${zone.name || 'unnamed zone'} on map`} aria-pressed={zone.id === selectedId}
-            className={`absolute overflow-hidden rounded border p-1 text-xs font-semibold ${zone.id === selectedId ? 'z-10 border-gold bg-[#a77c2f99] text-white' : 'border-[#abbb98] bg-[#243724af] text-white hover:border-gold'}`}
-            style={{ left: `${zone.x}%`, top: `${zone.y}%`, width: `${zone.width}%`, height: `${zone.height}%` }}>
-            <span className="block truncate">{zone.name}</span>
-          </button>)}
-        </div>
+        <p id="farm-map-controls" className="mb-3 text-sm text-muted" aria-live="polite">
+          {drawing ? 'Drag across the map to draw a zone.' : 'Drag a zone to move it. Drag its corner handle to resize it.'}
+        </p>
+        <FarmMapCanvas zones={zones} selectedId={selectedId} drawing={drawing} disabled={busy} imageUrl={imageUrl}
+          imageRef={imageRef} suggestions={suggestions} onSelect={setSelectedId} onChange={changeGeometry}
+          onDraw={addZone} onCancelDraw={() => setDrawing(false)} />
         {zones.length > 0 && <ul className="mt-4 flex flex-wrap gap-2" aria-label="Zones in map order">
           {zones.map(zone => <li key={zone.id}><button type="button" aria-pressed={zone.id === selectedId} onClick={() => setSelectedId(zone.id)}
             className={`rounded-lg border px-3 py-2 text-sm ${zone.id === selectedId ? 'border-gold text-gold' : 'border-line text-ink'}`}>
@@ -198,14 +262,42 @@ export function FarmMapEditor({ farmId, map, horses, tasks }: Props) {
         </ul>}
         <div className="mt-5 border-t border-line pt-4">
           <h3 className="text-sm font-semibold text-ink">Aerial image</h3>
-          <p className="mt-2 text-sm text-muted">Farm members can view this image. It is cropped to the preview rectangle.</p>
+          <p className="mt-2 text-sm text-muted">Use a sharp, straight-down photo with map labels turned off. You can preview the framing before sharing the image with farm members.</p>
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <label className="button-secondary cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-gold">
               <ImagePlus aria-hidden="true" size={16} /> {imageUrl ? 'Replace aerial image' : 'Upload aerial image'}
-              <input type="file" className="sr-only" accept={FARM_MAP_IMAGE_TYPES.join(',')} onChange={setImage} />
+              <input type="file" className="sr-only" accept={FARM_MAP_IMAGE_TYPES.join(',')} onChange={previewImage} disabled={analyzing} />
             </label>
-            {imageUrl && <button type="button" className="button-secondary" onClick={() => void setImage()}>Remove image</button>}
+            {imageUrl && !imageDraft && <>
+              <button type="button" className="button-secondary" onClick={() => void suggestZones()} disabled={analyzing || atZoneLimit}>
+                <ScanLine aria-hidden="true" size={16} /> {analyzing ? 'Analyzing image…' : 'Suggest zones'}
+              </button>
+              <button type="button" className="button-secondary" onClick={() => void setImage()} disabled={analyzing}>Remove image</button>
+            </>}
           </div>
+          {imageDraft && <FarmMapImageReview key={imageDraft.source} source={imageDraft.source} zones={zones} busy={busy}
+            onSave={fit => void setImage(fit)} onCancel={() => setImageDraft(null)} />}
+          {suggestionError && <p role="status" className="mt-3 text-sm text-muted">{suggestionError}</p>}
+          {suggestions.length > 0 && <div className="mt-4 rounded-xl border border-line p-3">
+            <h4 className="text-sm font-semibold text-ink">Suggested zones</h4>
+            <p className="mt-1 text-xs text-muted">Use the numbered outlines as starting points. Check fences, boundaries, and how each area is used before publishing.</p>
+            <ol className="mt-2 divide-y divide-line">
+              {suggestions.map((suggestion, index) => <li key={suggestion.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
+                <span className="text-sm text-ink">{index + 1}. {suggestion.label}</span>
+                <div className="flex flex-wrap gap-1">
+                  <button type="button" className="button-secondary" aria-label={`Add suggestion ${index + 1}: ${suggestion.label}`} disabled={atZoneLimit}
+                    onClick={() => {
+                      const { x, y, width, height, kind, label } = suggestion;
+                      addZone({ x, y, width, height }, label, kind);
+                      dismissSuggestion(suggestion.id);
+                    }}>Add draft</button>
+                  <button type="button" className="px-3 py-2 text-sm text-muted" aria-label={`Dismiss suggestion ${index + 1}: ${suggestion.label}`} onClick={() => dismissSuggestion(suggestion.id)}>Dismiss</button>
+                </div>
+              </li>)}
+            </ol>
+          </div>}
+          {suggestionRun && suggestionRun.imageUrl === imageUrl && suggestions.length === 0 && !analyzing &&
+            <p role="status" className="mt-3 text-sm text-muted">{suggestionRun.items.length ? 'All matching areas already overlap zones.' : 'No more clear zone suggestions. You can draw zones directly on the map.'}</p>}
         </div>
       </section>
 
@@ -217,13 +309,17 @@ export function FarmMapEditor({ farmId, map, horses, tasks }: Props) {
             <div><label htmlFor="farm-map-zone-kind">Type</label><select id="farm-map-zone-kind" value={selected.kind} onChange={event => edit({ kind: event.target.value })}>{FARM_ZONE_KINDS.map(kind => <option key={kind} value={kind}>{label(kind)}</option>)}</select></div>
             <div><label htmlFor="farm-map-zone-status">Status</label><select id="farm-map-zone-status" value={selected.status} onChange={event => edit({ status: event.target.value })}>{FARM_ZONE_STATUSES.map(status => <option key={status} value={status}>{label(status)}</option>)}</select></div>
           </div>
-          <fieldset className="min-w-0 rounded-xl border border-line p-3">
-            <legend className="px-1 text-sm font-semibold text-ink">Position and size</legend>
-            <div className="grid grid-cols-2 gap-3">
-              {numberFields.map(field => <label key={field.key}>{field.name}<input type="number" min={field.min} max={field.max} step="0.1" required value={selected[field.key]}
-                onChange={event => edit({ [field.key]: Number(event.target.value) })} /></label>)}
+          <details className="min-w-0 rounded-xl border border-line p-3">
+            <summary className="cursor-pointer text-sm font-semibold text-ink">Adjust without dragging</summary>
+            <div role="group" aria-label="Move zone" className="mt-3 flex flex-wrap gap-2">
+              {positionButtons.map(delta => <button type="button" key={delta.label} className="button-secondary" aria-label={`Move zone ${delta.label.toLowerCase()}`}
+                onClick={() => changeGeometry(selected.id, moveMapRectangle(selected, delta))}>{delta.label}</button>)}
             </div>
-          </fieldset>
+            <div role="group" aria-label="Resize zone" className="mt-2 flex flex-wrap gap-2">
+              {sizeButtons.map(delta => <button type="button" key={delta.label} className="button-secondary" aria-label={`Make zone ${delta.label.toLowerCase()}`}
+                onClick={() => changeGeometry(selected.id, resizeMapRectangle(selected, delta))}>{delta.label}</button>)}
+            </div>
+          </details>
           <label>Capacity<input type="number" min={0} max={1000} step={1} value={selected.capacity ?? ''} onChange={event => edit({ capacity: event.target.value === '' ? null : Number(event.target.value) })} /></label>
           <label>Notes<textarea rows={2} maxLength={500} value={selected.notes ?? ''} onChange={event => edit({ notes: event.target.value })} /></label>
           <ZoneLinks noun="horse" options={horses} selectedIds={selected.horseIds} onSelect={id => assign('horseIds', id)}

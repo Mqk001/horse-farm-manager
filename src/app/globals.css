@@ -88,7 +88,7 @@ button:disabled { opacity: .6; cursor: not-allowed; }
 :is(input, textarea)::placeholder { color: var(--faint); opacity: 1; }
 
 .login-page {
-  min-height: 100svh; display: grid; place-items: center; padding: 5rem 1rem 2.25rem;
+  min-height: 100svh; display: grid; place-items: center; padding: 5rem 1rem;
   background: radial-gradient(ellipse at 60% 15%, #44603b55, transparent 45%),
     linear-gradient(105deg, #0d180def, #122014d9 48%, #0d180d9c), url('/media/green-aerial-small.webp') center / cover;
 }
@@ -114,14 +114,15 @@ button:disabled { opacity: .6; cursor: not-allowed; }
 .login-heading > p:last-child { margin: 0; color: var(--muted); font-size: .9rem; }
 .login-form { display: grid; gap: 1rem; margin-top: 1.75rem; }
 .login-form label { display: grid; gap: .3rem; color: var(--muted); font-size: .8rem; font-weight: 650; }
+.login-form input { margin-top: 0; }
 .login-form .terms-check { display: flex; align-items: flex-start; gap: .6rem; color: var(--muted); font-size: .78rem; line-height: 1.5; }
 .login-form .terms-check input[type="checkbox"] {
   width: 1rem; height: 1rem; flex: 0 0 1rem; margin: .12rem 0 0; padding: 0; accent-color: var(--gold);
 }
 .login-submit { width: 100%; margin-top: .3rem; padding: .85rem 1rem; }
 .login-footer { margin: 1.15rem 0 0; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); text-align: center; font-size: .8rem; line-height: 1.5; }
-.google-signin-slot { min-height: 6rem; }
-.workspace-picker { align-items: start; }
+.google-signin-slot { display: flow-root; min-height: 5.75rem; }
+.workspace-picker { align-items: start; padding-bottom: 2.25rem; }
 .legal-copy h2 { margin-top: 2rem; color: var(--ink); font-size: 1.4rem; font-weight: 630; letter-spacing: -.035em; }
 .legal-copy p { margin-top: .55rem; }
 .legal-copy ul { margin: .65rem 0 0 1.25rem; list-style: disc; }

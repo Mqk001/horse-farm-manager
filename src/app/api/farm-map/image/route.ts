@@ -43,10 +43,12 @@ async function changeImage(request: Request, remove: boolean) {
 
     let image: Awaited<ReturnType<typeof normalizeFarmMapImage>> | null = null;
     if (!remove) {
+      const fit = url.searchParams.get('fit') ?? 'cover';
+      if (fit !== 'contain' && fit !== 'cover') return respond({ error: 'Choose how the image should fit the map.' }, 400);
       const contentType = request.headers.get('content-type')?.toLowerCase() ?? '';
       if (!FARM_MAP_IMAGE_TYPES.includes(contentType)) return respond({ error: 'Choose a JPEG, PNG, or WebP image.' }, 415);
       const input = await boundedBody(request, FARM_MAP_IMAGE_INPUT_LIMIT);
-      try { image = await normalizeFarmMapImage(input, contentType); }
+      try { image = await normalizeFarmMapImage(input, contentType, fit); }
       catch { return respond({ error: 'Could not read this image. Choose a still JPEG, PNG, or WebP under 2 MiB and 12 megapixels.' }, 400); }
     }
 

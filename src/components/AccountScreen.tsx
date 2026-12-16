@@ -14,9 +14,7 @@ export function AccountScreen({ children, topAligned = false }: { children: Reac
   return (
     <main className={`login-page relative ${topAligned ? 'workspace-picker' : ''}`}>
       <div className="absolute left-4 top-4 sm:left-8 sm:top-7"><PublicBrand /></div>
-      <div className="flex w-full max-w-[66rem] justify-center lg:justify-end">
-        <section className="login-card min-w-0">{children}</section>
-      </div>
+      <section className="login-card min-w-0">{children}</section>
     </main>
   );
 }
