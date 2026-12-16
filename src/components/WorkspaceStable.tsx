@@ -65,37 +65,37 @@ export function WorkspaceStable({ map, manager, horses, work, recent, weekLabels
       <div className="stable-map-column">
         {zones.length ? <StableMap zones={zones} info={info} imageUrl={map?.imageUrl} shareSelection>
           {zone => <div className="stable-zone-content">
-            {zone.horseIds.length > 0 && <p className="stable-zone-notes">Last assigned: {zone.horseIds.map((id, index) => {
+            {zone.horseIds.length > 0 && <p className="stable-zone-notes">Horses here: {zone.horseIds.map((id, index) => {
               const horse = horseById.get(id);
               return horse ? <Fragment key={id}>{index > 0 && ", "}<WorkspaceLink className="inline-block font-semibold text-gold underline-offset-4 hover:underline" href={`/horses/${id}`}>{horse.name}</WorkspaceLink></Fragment> : null;
             })}</p>}
             {(byZone.get(zone.id) ?? []).map(item => isComplete(item) ? <div key={item.key} className="stable-zone-work">
-              <p>{item.title}</p><span className="stable-completion" role="status"><Check size={15} /> Completed</span>
+              <p>{item.title}</p><span className="stable-completion" role="status"><Check size={15} /> Done</span>
             </div> : <OptimisticTaskRow key={item.key} taskKey={item.key} label={item.title} className="stable-zone-work">
               <p>{item.title}</p>
               <CareTaskForm action={item.expectedDue ? completeCareItem : completeFarmTask} optimistic="complete" completionDetails={Boolean(item.expectedDue)}>
                 <input type="hidden" name="id" value={item.id} />
                 {item.expectedDue && <input type="hidden" name="expectedDueDate" value={item.expectedDue} />}
-                <button className="button-primary" aria-label={`Mark ${item.title} complete`}>Mark complete</button>
+                <button className="button-primary" aria-label={`Complete ${item.title}`}>Mark done</button>
               </CareTaskForm>
             </OptimisticTaskRow>)}
-            {!byZone.get(zone.id)?.length && <p className="stable-zone-notes">No care tasks in this location.</p>}
+            {!byZone.get(zone.id)?.length && <p className="stable-zone-notes">Nothing to do here this week.</p>}
           </div>}
         </StableMap> : <div className="stable-map-unconfigured">
           <MapIcon size={22} aria-hidden="true" />
-          <h3>{manager ? 'Add your first location' : 'Your farm map is being set up'}</h3>
-          <p>{manager ? 'Place paddocks, stalls, and other zones on a layout, then link horses and work.' : 'You can view and complete your assigned work in My tasks.'}</p>
+          <h3>{manager ? 'Set up your farm map' : 'Your farm map is being set up'}</h3>
+          <p>{manager ? 'Draw your paddocks, barn and arena, then put horses in them.' : 'Your tasks are in the list below.'}</p>
         </div>}
         <StableCharts work={{ open: openWork.length, complete: finished }} week={week} />
       </div>
       <StableSummary title={todayLabel} week={week} latestTask={openWork[0]?.title} work={{ open: openWork.length, complete: finished }} metrics={[
         { label: 'Active horses', value: horses.length, kind: 'horse', href: '/horses' },
         { label: 'Due today', value: week[0]?.count ?? 0, kind: 'due', href: '/care' },
-        { label: 'Completed today', value: finished, kind: 'done' },
-        { label: 'Work progress', value: work.length ? Math.round(finished / work.length * 100) : 0, kind: 'attention' },
+        { label: 'Done today', value: finished, kind: 'done' },
+        { label: 'Progress', value: work.length ? Math.round(finished / work.length * 100) : 0, kind: 'attention' },
       ]} activity={[
-        ...justCompleted.map(item => ({ id: item.key, title: item.title, detail: 'Completed just now' })),
-        ...work.filter(item => item.done).map(item => ({ id: item.key, title: item.title, detail: 'Completed today' })),
+        ...justCompleted.map(item => ({ id: item.key, title: item.title, detail: 'Done just now' })),
+        ...work.filter(item => item.done).map(item => ({ id: item.key, title: item.title, detail: 'Done today' })),
         ...recent,
       ]} />
     </div>

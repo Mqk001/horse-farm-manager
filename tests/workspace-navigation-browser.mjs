@@ -32,7 +32,7 @@ try {
     const response = await route.fetch();
     const text = await response.text();
     await route.fulfill({ response });
-    if (text.includes('Your horses')) warmReady();
+    if (text.includes('Horses')) warmReady();
   });
   await page.goto(base + '/dashboard');
   await expect(page.getByText('Navigation farm', { exact: true })).toBeVisible();
@@ -40,7 +40,7 @@ try {
   const startCold = Date.now();
   // DOM click has no preceding pointer/focus intent, so this is a cold route.
   await page.getByRole('link', { name: 'Horses', exact: true }).evaluate(link => link.click());
-  await expect(page.getByRole('heading', { name: 'Your horses', exact: true })).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole('heading', { name: 'Horses', exact: true })).toBeVisible({ timeout: 15000 });
   const coldMs = Date.now() - startCold;
   assert.ok(coldMs >= 650, 'Cold route includes the modeled transfer delay');
   await page.getByRole('link', { name: 'Overview', exact: true }).click();
@@ -54,7 +54,7 @@ try {
   await page.waitForTimeout(100);
   const startWarm = Date.now();
   await page.getByRole('link', { name: 'Horses', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Your horses', exact: true })).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole('heading', { name: 'Horses', exact: true })).toBeVisible({ timeout: 15000 });
   const warmMs = Date.now() - startWarm;
   assert.ok(warmMs < coldMs / 2, `Prefetched navigation ${warmMs}ms vs cold ${coldMs}ms`);
   assert.equal(documents, firstDocumentCount, 'Sidebar changes do not reload the document');
@@ -64,7 +64,7 @@ try {
   teamPage.on('pageerror', error => errors.push(error.message));
   teamPage.on('request', request => { if (request.isNavigationRequest() && request.resourceType() === 'document') documents++; });
   await teamPage.goto(base + '/team');
-  await expect(teamPage.getByRole('heading', { name: 'Your team', exact: true })).toBeVisible();
+  await expect(teamPage.getByRole('heading', { name: 'Team', exact: true })).toBeVisible();
   const teamDocuments = documents;
   await teamPage.waitForTimeout(300);
   await db.farmTask.create({ data: { farmId: farm.id, assignedMemberId: member.id, title: 'New background task' } });
@@ -80,7 +80,7 @@ try {
   await teamPage.waitForTimeout(5500);
   await teamPage.evaluate(() => { window.dispatchEvent(new Event('focus')); document.dispatchEvent(new Event('visibilitychange')); });
   await started;
-  await expect(teamPage.getByRole('heading', { name: 'Your team', exact: true })).toBeVisible();
+  await expect(teamPage.getByRole('heading', { name: 'Team', exact: true })).toBeVisible();
   await expect(teamPage.getByLabel('New task', { exact: true })).toBeEnabled();
   assert.equal(documents, teamDocuments, 'Checking on tab focus never reloads the document');
   release();

@@ -57,8 +57,8 @@ export default async function HorsesPage(
   return (
     <main className="page-shell">
       <InteriorHeader
-        title="Your horses"
-        description="Horse profiles, ride and grooming records, and care schedules."
+        title="Horses"
+        description="Profiles, rides and grooming for each horse."
         icon={<Sparkles className="h-5 w-5" />}
         actions={<>
           <dl className="flex divide-x divide-line rounded-xl border border-line bg-paper">
@@ -103,7 +103,7 @@ export default async function HorsesPage(
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div className={`rounded-xl p-3 ${rideOverdue ? 'bg-danger-soft' : 'bg-control/65'}`}><div className="flex items-center gap-1.5 text-[11px] font-medium text-faint"><Clock3 aria-hidden="true" className="h-3 w-3 shrink-0" /> Last ride</div><p className={`mt-1 text-xs font-semibold ${rideOverdue ? 'text-danger' : 'text-ink'}`}>{lastActivity(rideDays)}</p></div>
-                  <div className={`rounded-xl p-3 ${groomOverdue ? 'bg-danger-soft' : 'bg-control/65'}`}><div className="flex items-center gap-1.5 text-[11px] font-medium text-faint"><ShieldCheck aria-hidden="true" className="h-3 w-3 shrink-0" /> Grooming</div><p className={`mt-1 text-xs font-semibold ${groomOverdue ? 'text-danger' : 'text-ink'}`}>{lastActivity(groomDays)}</p></div>
+                  <div className={`rounded-xl p-3 ${groomOverdue ? 'bg-danger-soft' : 'bg-control/65'}`}><div className="flex items-center gap-1.5 text-[11px] font-medium text-faint"><ShieldCheck aria-hidden="true" className="h-3 w-3 shrink-0" /> Last groomed</div><p className={`mt-1 text-xs font-semibold ${groomOverdue ? 'text-danger' : 'text-ink'}`}>{lastActivity(groomDays)}</p></div>
                 </div>
               </Link>
             );

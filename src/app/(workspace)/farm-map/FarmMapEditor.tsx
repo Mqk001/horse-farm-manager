@@ -37,7 +37,7 @@ function ZoneLinks({ noun, options, selectedIds, onSelect, onRemove }: {
   const inputId = `farm-map-link-${noun}`;
 
   return <fieldset className="min-w-0 rounded-xl border border-line p-3">
-    <legend className="px-1 text-sm font-semibold text-ink">Linked {noun}s</legend>
+    <legend className="px-1 text-sm font-semibold text-ink">{noun === 'horse' ? 'Horses here' : 'Tasks here'}</legend>
     {selected.length > 0 && <ul className="mb-3 flex flex-wrap gap-2">
       {selected.map(option => <li key={option.id} className="flex items-center gap-1 rounded-lg bg-control pl-2 text-xs text-ink">
         {option.name}
@@ -46,9 +46,9 @@ function ZoneLinks({ noun, options, selectedIds, onSelect, onRemove }: {
         </button>
       </li>)}
     </ul>}
-    <label htmlFor={inputId}>Assign {noun} to this zone</label>
+    <label htmlFor={inputId}>Add a {noun}</label>
     <select id={inputId} value="" disabled={!choices.length} onChange={event => onSelect(event.target.value)}>
-      <option value="" disabled>{choices.length ? `Select a ${noun}` : `No other ${noun}s available`}</option>
+      <option value="" disabled>{choices.length ? `Choose a ${noun}` : `No more ${noun}s to add`}</option>
       {choices.map(option => <option value={option.id} key={option.id}>{option.name}</option>)}
     </select>
   </fieldset>;
@@ -95,7 +95,7 @@ export function FarmMapEditor({ farmId, map, horses, tasks }: Props) {
     setMessage('');
   }
 
-  function addZone(rectangle?: MapRectangle, name = `Zone ${zones.length + 1}`, kind = 'PADDOCK') {
+  function addZone(rectangle?: MapRectangle, name = `Area ${zones.length + 1}`, kind = 'PADDOCK') {
     if (atZoneLimit) return;
     const id = crypto.randomUUID();
     const offset = (zones.length % 5) * 3;
@@ -118,7 +118,7 @@ export function FarmMapEditor({ farmId, map, horses, tasks }: Props) {
     const image = imageRef.current;
     setSuggestionError('');
     if (!image) {
-      setSuggestionError('The aerial image could not be loaded. Reload it or choose another image.');
+      setSuggestionError('The farm photo could not be loaded. Reload the page or choose another photo.');
       return;
     }
     setAnalyzing(true);
@@ -126,7 +126,7 @@ export function FarmMapEditor({ farmId, map, horses, tasks }: Props) {
       const { analyzeFarmMapImage } = await import('@/lib/farm-map-suggestions');
       setSuggestionRun({ imageUrl, items: await analyzeFarmMapImage(image) });
     } catch {
-      setSuggestionError('The aerial image could not be analyzed. You can still draw zones on the map.');
+      setSuggestionError('The farm photo could not be read. You can still draw areas on the map.');
     } finally {
       setAnalyzing(false);
     }
@@ -167,14 +167,14 @@ export function FarmMapEditor({ farmId, map, horses, tasks }: Props) {
       || (zone.capacity !== null && (!Number.isInteger(zone.capacity) || zone.capacity < 0 || zone.capacity > 1000)));
     if (invalid) {
       setSelectedId(invalid.id);
-      setError('Give every zone a name, enter a valid capacity, and keep each rectangle inside the preview.');
+      setError('Give every area a name, enter a valid capacity, and keep each area inside the map.');
       return;
     }
     await save('/api/farm-map', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ farmId, expectedVersion: version, zones }),
-    }, 'Farm map published.', false);
+    }, 'Map saved.', false);
   }
 
   function previewImage(event: ChangeEvent<HTMLInputElement>) {
@@ -196,7 +196,7 @@ export function FarmMapEditor({ farmId, map, horses, tasks }: Props) {
     if (fit) query.set('fit', fit);
     const saved = await save(`/api/farm-map/image?${query}`, file ? {
       method: 'PUT', headers: { 'Content-Type': file.type }, body: file,
-    } : { method: 'DELETE' }, file ? 'Aerial image saved.' : 'Aerial image removed.', true);
+    } : { method: 'DELETE' }, file ? 'Farm photo saved.' : 'Farm photo removed.', true);
     if (saved) setImageDraft(null);
   }
 
@@ -237,19 +237,19 @@ export function FarmMapEditor({ farmId, map, horses, tasks }: Props) {
     <fieldset disabled={busy} className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(20rem,0.75fr)]">
       <section className="premium-card min-w-0 rounded-2xl p-4 sm:p-5" aria-labelledby="farm-map-preview">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 id="farm-map-preview" className="text-lg font-semibold text-ink">Map preview</h2>
+          <h2 id="farm-map-preview" className="text-lg font-semibold text-ink">Map</h2>
           <div className="flex flex-wrap gap-2">
             <button className={drawing ? 'button-primary' : 'button-secondary'} type="button" aria-pressed={drawing}
               onClick={() => setDrawing(value => !value)} disabled={atZoneLimit}>
-              <Scan aria-hidden="true" size={16} /> {drawing ? 'Cancel drawing' : 'Draw zone'}
+              <Scan aria-hidden="true" size={16} /> {drawing ? 'Cancel drawing' : 'Draw area'}
             </button>
             <button className="button-secondary" type="button" onClick={() => addZone()} disabled={atZoneLimit}>
-              <Plus aria-hidden="true" size={16} /> Add zone
+              <Plus aria-hidden="true" size={16} /> Add area
             </button>
           </div>
         </div>
         <p id="farm-map-controls" className="mb-3 text-sm text-muted" aria-live="polite">
-          {drawing ? 'Drag across the map to draw a zone.' : 'Drag a zone to move it. Drag its corner handle to resize it.'}
+          {drawing ? 'Drag across the map to draw an area. Press Esc to stop.' : 'Drag an area to move it. Drag its corner to resize it.'}
         </p>
         <FarmMapCanvas zones={zones} selectedId={selectedId} drawing={drawing} disabled={busy} imageUrl={imageUrl}
           imageRef={imageRef} suggestions={suggestions} onSelect={setSelectedId} onChange={changeGeometry}
@@ -257,29 +257,29 @@ export function FarmMapEditor({ farmId, map, horses, tasks }: Props) {
         {zones.length > 0 && <ul className="mt-4 flex flex-wrap gap-2" aria-label="Zones in map order">
           {zones.map(zone => <li key={zone.id}><button type="button" aria-pressed={zone.id === selectedId} onClick={() => setSelectedId(zone.id)}
             className={`rounded-lg border px-3 py-2 text-sm ${zone.id === selectedId ? 'border-gold text-gold' : 'border-line text-ink'}`}>
-            {zone.name || 'Unnamed zone'}
+            {zone.name || 'Unnamed area'}
           </button></li>)}
         </ul>}
         <div className="mt-5 border-t border-line pt-4">
-          <h3 className="text-sm font-semibold text-ink">Aerial image</h3>
+          <h3 className="text-sm font-semibold text-ink">Farm photo</h3>
           <p className="mt-2 text-sm text-muted">Use a sharp, straight-down photo with map labels turned off. You can preview the framing before sharing the image with farm members.</p>
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <label className="button-secondary cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-gold">
-              <ImagePlus aria-hidden="true" size={16} /> {imageUrl ? 'Replace aerial image' : 'Upload aerial image'}
+              <ImagePlus aria-hidden="true" size={16} /> {imageUrl ? 'Change photo' : 'Add a farm photo'}
               <input type="file" className="sr-only" accept={FARM_MAP_IMAGE_TYPES.join(',')} onChange={previewImage} disabled={analyzing} />
             </label>
             {imageUrl && !imageDraft && <>
               <button type="button" className="button-secondary" onClick={() => void suggestZones()} disabled={analyzing || atZoneLimit}>
-                <ScanLine aria-hidden="true" size={16} /> {analyzing ? 'Analyzing image…' : 'Suggest zones'}
+                <ScanLine aria-hidden="true" size={16} /> {analyzing ? 'Looking at photo…' : 'Find areas in photo'}
               </button>
-              <button type="button" className="button-secondary" onClick={() => void setImage()} disabled={analyzing}>Remove image</button>
+              <button type="button" className="button-secondary" onClick={() => void setImage()} disabled={analyzing}>Remove photo</button>
             </>}
           </div>
           {imageDraft && <FarmMapImageReview key={imageDraft.source} source={imageDraft.source} zones={zones} busy={busy}
             onSave={fit => void setImage(fit)} onCancel={() => setImageDraft(null)} />}
           {suggestionError && <p role="status" className="mt-3 text-sm text-muted">{suggestionError}</p>}
           {suggestions.length > 0 && <div className="mt-4 rounded-xl border border-line p-3">
-            <h4 className="text-sm font-semibold text-ink">Suggested zones</h4>
+            <h4 className="text-sm font-semibold text-ink">Areas found in the photo</h4>
             <p className="mt-1 text-xs text-muted">Use the numbered outlines as starting points. Check fences, boundaries, and how each area is used before publishing.</p>
             <ol className="mt-2 divide-y divide-line">
               {suggestions.map((suggestion, index) => <li key={suggestion.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
@@ -290,33 +290,33 @@ export function FarmMapEditor({ farmId, map, horses, tasks }: Props) {
                       const { x, y, width, height, kind, label } = suggestion;
                       addZone({ x, y, width, height }, label, kind);
                       dismissSuggestion(suggestion.id);
-                    }}>Add draft</button>
+                    }}>Add</button>
                   <button type="button" className="px-3 py-2 text-sm text-muted" aria-label={`Dismiss suggestion ${index + 1}: ${suggestion.label}`} onClick={() => dismissSuggestion(suggestion.id)}>Dismiss</button>
                 </div>
               </li>)}
             </ol>
           </div>}
           {suggestionRun && suggestionRun.imageUrl === imageUrl && suggestions.length === 0 && !analyzing &&
-            <p role="status" className="mt-3 text-sm text-muted">{suggestionRun.items.length ? 'All matching areas already overlap zones.' : 'No more clear zone suggestions. You can draw zones directly on the map.'}</p>}
+            <p role="status" className="mt-3 text-sm text-muted">{suggestionRun.items.length ? 'Every suggested area is already on the map.' : 'No more suggestions. You can draw areas on the map yourself.'}</p>}
         </div>
       </section>
 
       <section className="premium-card min-w-0 rounded-2xl p-4 sm:p-5" aria-labelledby="farm-map-details">
-        <h2 id="farm-map-details" className="text-lg font-semibold text-ink">Zone details</h2>
+        <h2 id="farm-map-details" className="text-lg font-semibold text-ink">Area details</h2>
         {selected ? <div className="reinwell-form mt-4 grid gap-4">
-          <label>Zone name<input required maxLength={80} value={selected.name} onChange={event => edit({ name: event.target.value })} /></label>
+          <label>Name<input required maxLength={80} value={selected.name} onChange={event => edit({ name: event.target.value })} /></label>
           <div className="grid grid-cols-2 gap-3">
             <div><label htmlFor="farm-map-zone-kind">Type</label><select id="farm-map-zone-kind" value={selected.kind} onChange={event => edit({ kind: event.target.value })}>{FARM_ZONE_KINDS.map(kind => <option key={kind} value={kind}>{label(kind)}</option>)}</select></div>
             <div><label htmlFor="farm-map-zone-status">Status</label><select id="farm-map-zone-status" value={selected.status} onChange={event => edit({ status: event.target.value })}>{FARM_ZONE_STATUSES.map(status => <option key={status} value={status}>{label(status)}</option>)}</select></div>
           </div>
           <details className="min-w-0 rounded-xl border border-line p-3">
-            <summary className="cursor-pointer text-sm font-semibold text-ink">Adjust without dragging</summary>
-            <div role="group" aria-label="Move zone" className="mt-3 flex flex-wrap gap-2">
-              {positionButtons.map(delta => <button type="button" key={delta.label} className="button-secondary" aria-label={`Move zone ${delta.label.toLowerCase()}`}
+            <summary className="cursor-pointer text-sm font-semibold text-ink">Move or resize with buttons</summary>
+            <div role="group" aria-label="Move area" className="mt-3 flex flex-wrap gap-2">
+              {positionButtons.map(delta => <button type="button" key={delta.label} className="button-secondary" aria-label={`Move area ${delta.label.toLowerCase()}`}
                 onClick={() => changeGeometry(selected.id, moveMapRectangle(selected, delta))}>{delta.label}</button>)}
             </div>
-            <div role="group" aria-label="Resize zone" className="mt-2 flex flex-wrap gap-2">
-              {sizeButtons.map(delta => <button type="button" key={delta.label} className="button-secondary" aria-label={`Make zone ${delta.label.toLowerCase()}`}
+            <div role="group" aria-label="Resize area" className="mt-2 flex flex-wrap gap-2">
+              {sizeButtons.map(delta => <button type="button" key={delta.label} className="button-secondary" aria-label={`Make area ${delta.label.toLowerCase()}`}
                 onClick={() => changeGeometry(selected.id, resizeMapRectangle(selected, delta))}>{delta.label}</button>)}
             </div>
           </details>
@@ -327,16 +327,16 @@ export function FarmMapEditor({ farmId, map, horses, tasks }: Props) {
           <ZoneLinks noun="task" options={tasks} selectedIds={selected.taskIds} onSelect={id => assign('taskIds', id)}
             onRemove={id => edit({ taskIds: selected.taskIds.filter(value => value !== id) })} />
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="button-secondary" disabled={selectedIndex <= 0} onClick={() => shiftZone(-1)}><ArrowUp aria-hidden="true" size={16} /> Move earlier</button>
-            <button type="button" className="button-secondary" disabled={selectedIndex >= zones.length - 1} onClick={() => shiftZone(1)}><ArrowDown aria-hidden="true" size={16} /> Move later</button>
-            <button type="button" className="button-secondary text-danger" onClick={removeZone}>Remove zone</button>
+            <button type="button" className="button-secondary" disabled={selectedIndex <= 0} onClick={() => shiftZone(-1)}><ArrowUp aria-hidden="true" size={16} /> Earlier in list</button>
+            <button type="button" className="button-secondary" disabled={selectedIndex >= zones.length - 1} onClick={() => shiftZone(1)}><ArrowDown aria-hidden="true" size={16} /> Later in list</button>
+            <button type="button" className="button-secondary text-danger" onClick={removeZone}>Remove area</button>
           </div>
-        </div> : <p className="mt-3 text-sm text-muted">Choose a zone to change its position or link horses and work.</p>}
+        </div> : <p className="mt-3 text-sm text-muted">Choose an area to edit it.</p>}
       </section>
     </fieldset>
 
     <div className="mt-5 flex flex-wrap items-center gap-3">
-      <button className="button-primary" type="submit" disabled={busy || !dirty}>Publish farm map</button>
+      <button className="button-primary" type="submit" disabled={busy || !dirty}>Save map</button>
       {busy ? <p role="status" className="text-sm text-muted">Saving farm map…</p>
         : message ? <p role="status" className="text-sm text-gold">{message}</p>
           : dirty ? <p className="text-sm text-muted">Unpublished changes</p> : null}

@@ -103,7 +103,7 @@ export function FarmMapCanvas({ zones, selectedId, drawing, disabled, imageUrl, 
   }
 
   return <div className="relative isolate aspect-[16/10] overflow-hidden rounded-xl border border-line bg-[#182519]">
-    <div ref={canvas} role="group" aria-label="Zone placement" aria-describedby="farm-map-controls"
+    <div ref={canvas} role="group" aria-label="Area placement" aria-describedby="farm-map-controls"
       className={`absolute inset-0 select-none ${drawing ? 'cursor-crosshair touch-none' : ''}`}
       style={!loadedImageUrl ? { backgroundImage: 'linear-gradient(#b7be9824 1px, transparent 1px), linear-gradient(90deg, #b7be9824 1px, transparent 1px)', backgroundSize: '10% 10%' } : undefined}
       onPointerDown={event => { if (drawing) start(event, { mode: 'draw' }); }}
@@ -120,7 +120,7 @@ export function FarmMapCanvas({ zones, selectedId, drawing, disabled, imageUrl, 
       {loadedImageUrl && <img ref={imageRef} alt="" draggable={false} src={loadedImageUrl} className="pointer-events-none absolute inset-0 h-full w-full object-fill" onError={() => setFailedImage(loadedImageUrl)} key={loadedImageUrl} />}
       {zones.length === 0 && !drawing && !loadedImageUrl && <div className="pointer-events-none absolute inset-0 grid place-content-center px-4 text-center text-sm text-ink">
         <MapPin aria-hidden="true" size={22} className="mx-auto mb-2 text-gold" />
-        Add a zone to start the layout.
+        Draw or add an area to start.
       </div>}
       {suggestions.map((suggestion, index) => <div key={suggestion.id} aria-hidden="true" style={rectangleStyle(suggestion)}
         className="pointer-events-none absolute z-10 rounded border-2 border-dashed border-white bg-[#101e1255]">
@@ -128,13 +128,13 @@ export function FarmMapCanvas({ zones, selectedId, drawing, disabled, imageUrl, 
       </div>)}
       {zones.map(zone => <button key={zone.id} type="button" onClick={() => onSelect(zone.id)} disabled={disabled || drawing}
         onPointerDown={event => start(event, { mode: 'move', zone })} onKeyDown={event => keyboard(event, zone)}
-        aria-label={`Edit ${zone.name || 'unnamed zone'} on map`} aria-pressed={zone.id === selectedId}
+        aria-label={`Edit ${zone.name || 'unnamed area'} on map`} aria-pressed={zone.id === selectedId}
         className={`absolute touch-none overflow-hidden rounded border p-1 text-xs font-semibold text-white active:cursor-grabbing ${drawing ? 'pointer-events-none' : 'cursor-grab'} ${zone.id === selectedId ? 'z-20 border-2 border-gold bg-[#80601d7a]' : 'border-[#d2e1c2] bg-[#203020a8] hover:border-gold'}`}
         style={rectangleStyle(preview?.id === zone.id ? preview.rectangle : zone)}>
         <span className="block truncate drop-shadow">{zone.name}</span>
       </button>)}
       {selected && selectedRectangle && !drawing && <button type="button" disabled={disabled}
-        aria-label={`Resize ${selected.name || 'unnamed zone'}`} onPointerDown={event => start(event, { mode: 'resize', zone: selected })}
+        aria-label={`Resize ${selected.name || 'unnamed area'}`} onPointerDown={event => start(event, { mode: 'resize', zone: selected })}
         onKeyDown={event => keyboard(event, selected, true)}
         className="absolute z-30 grid h-10 w-10 cursor-nwse-resize touch-none place-items-center"
         style={{ left: `clamp(0px, calc(${selectedRectangle.x + selectedRectangle.width}% - 20px), calc(100% - 40px))`, top: `clamp(0px, calc(${selectedRectangle.y + selectedRectangle.height}% - 20px), calc(100% - 40px))` }}>

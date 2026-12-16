@@ -21,8 +21,8 @@ export type StableZoneInfo = { work: number; horses: number; complete?: boolean;
 export type StableMapLayer = 'locations' | 'work' | 'horses' | 'status';
 type Layer = StableMapLayer;
 const layers: { id: Layer; name: string }[] = [
-  { id: 'work', name: 'Care' },
-  { id: 'locations', name: 'Locations' },
+  { id: 'work', name: 'Tasks' },
+  { id: 'locations', name: 'Areas' },
   { id: 'horses', name: 'Horses' },
   { id: 'status', name: 'Status' },
 ];
@@ -116,11 +116,11 @@ export function StableMap<Zone extends StableZone>({ zones, info, imageUrl, imag
     onKeyDown={event => { if (event.key === 'Escape' && selected) { choose(undefined); lastTrigger.current?.focus(); } }}>
     <div className="stable-map-toolbar">
       <div className="stable-map-search">
-        <label className="sr-only" htmlFor={searchId}>Find a location</label>
+        <label className="sr-only" htmlFor={searchId}>Find an area</label>
         <Search size={17} aria-hidden="true" />
-        <input id={searchId} type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search locations, horses, care…" />
+        <input id={searchId} type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search areas, horses, tasks…" />
       </div>
-      <div className="stable-view-toggle" aria-label="Location view">
+      <div className="stable-view-toggle" aria-label="Area view">
         <button type="button" aria-label="Map view" title="Map view" aria-pressed={view === 'map'} onClick={() => setView('map')}><MapIcon size={17} /></button>
         <button type="button" aria-label="List view" title="List view" aria-pressed={view === 'list'} onClick={() => setView('list')}><List size={17} /></button>
       </div>
@@ -167,7 +167,7 @@ export function StableMap<Zone extends StableZone>({ zones, info, imageUrl, imag
         {layers.map(item => <button type="button" key={item.id} aria-pressed={layer === item.id} onClick={() => { if (onLayerChange) onLayerChange(item.id); else setLocalLayer(item.id); }}>{item.name}</button>)}
       </div>
       <div className="stable-location-list">
-        <p className="stable-location-count">{matches.length} {matches.length === 1 ? 'location' : 'locations'}</p>
+        <p className="stable-location-count">{matches.length} {matches.length === 1 ? 'area' : 'areas'}</p>
         {matches.map(zone => <button key={zone.id} type="button" aria-pressed={active?.id === zone.id} aria-controls={detailOpen && active?.id === zone.id ? detailId : undefined}
           className="stable-location-row" onClick={event => choose(selected === zone.id && detailOpen ? undefined : zone.id, event.currentTarget)}>
           <span className="stable-location-icon">{active?.id === zone.id ? <Check size={16} /> : <MapIcon size={16} />}</span>

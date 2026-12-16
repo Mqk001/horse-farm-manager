@@ -29,7 +29,7 @@ export default async function FarmMapPage() {
 
   return <main className="page-shell">
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div><p className="eyebrow">{membership.farm.name}</p><h1 className="mt-2 font-display text-4xl">Farm map setup</h1></div>
+      <div><p className="eyebrow">{membership.farm.name}</p><h1 className="mt-2 font-display text-4xl">Edit farm map</h1></div>
       <Link href="/dashboard" className="button-secondary">Back to Overview</Link>
     </header>
     <FarmMapEditor key={farmId} farmId={farmId} map={map} horses={horses} tasks={tasks.map(({ id, title }) => ({ id, name: title }))} />

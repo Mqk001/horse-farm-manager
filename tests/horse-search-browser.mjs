@@ -27,7 +27,7 @@ try {
   await page.goto(base + '/horses');
   await expect(page.locator('[data-horse-result]')).toHaveCount(2);
   await page.locator('h1').click(); await page.keyboard.press('/');
-  const input = page.getByRole('searchbox', { name: /Search horses/ });
+  const input = page.getByRole('searchbox', { name: 'Search', exact: true });
   await expect(input).toBeFocused();
   let release;
   const held = new Promise(resolve => { release = resolve; });
@@ -63,7 +63,7 @@ try {
   await expect(page).toHaveURL(/q=Secret/);
   await expect(page.locator('#horse-search-status')).not.toContainText('Searching');
   await expect(page.locator('[data-horse-result]')).toHaveCount(0);
-  await page.getByRole('link', { name: 'Clear filters', exact: true }).click();
+  await page.getByRole('link', { name: 'Reset', exact: true }).click();
   await expect(page.locator('[data-horse-result]')).toHaveCount(2);
   await expect(input).toHaveValue('');
   assert.deepEqual(errors, []);

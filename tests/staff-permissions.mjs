@@ -33,8 +33,8 @@ assert.equal((await request('/api/washes','POST',{...activity,type:'GROOM_ONLY'}
 assert.equal(await db.rideLog.count({where:{horseId:horse.id}}),1);assert.equal(await db.washLog.count({where:{horseId:horse.id}}),1);
 for(const page of ['/horses/new',`/horses/${horse.id}/edit`])assert.ok((await request(page)).data.includes('Manager access required'));
 const staffDetail=(await request(`/horses/${horse.id}`)).data;
-assert.ok(!staffDetail.includes('>Edit profile</a>'));assert.ok(!staffDetail.includes('>Delete horse</button>'));
-const staffCare=(await request('/care')).data;assert.ok(!staffCare.includes('>Reschedule</summary>'));assert.ok(!staffCare.includes('>Schedule care</button>'));
+assert.ok(!staffDetail.includes('>Edit</a>'));assert.ok(!staffDetail.includes('>Delete horse</button>'));
+const staffCare=(await request('/care')).data;assert.ok(!staffCare.includes('>More</summary>'));assert.ok(!staffCare.includes('>Add horse care</button>'));
 assert.equal((await request('/api/me')).data.farm.role,'STAFF');
 // Use real manager-rendered action identifiers to attempt unauthorized writes.
 await db.farmMember.update({where:{farmId_userId:{farmId:staffFarm.id,userId:user.id}},data:{role:'MANAGER'}});

@@ -34,9 +34,9 @@ try {
   await expect(page.getByText('First cache farm', { exact: true })).toBeVisible();
   assert.equal(reads, 1);
   await page.getByRole('link', { name: 'Horses', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Your horses', exact: true })).toBeVisible();
-  await page.getByRole('link', { name: 'Care schedule', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Care schedule', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Horses', exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Horse care', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Horse care', exact: true })).toBeVisible();
   assert.equal(reads, 1, 'Navbar reuses one account request across three screens');
   await page.getByRole('link', { name: 'Switch farm', exact: true }).click();
   await expect(page.getByRole('button', { name: /Open Second cache farm/ })).toBeVisible();

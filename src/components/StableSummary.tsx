@@ -90,7 +90,7 @@ export function StableSummary({ title, metrics, activity, work, week, latestTask
     </section>
     <section className="stable-shift" aria-label="Work tracker">
       <div className="stable-panel-head"><div><small>Daily work</small><h3>{latestTask ?? 'Care and assignments'}</h3></div><span className="stable-order-icon" aria-hidden="true"><CalendarDays size={16} /></span></div>
-      <p>{work.complete}/{total} completed<span>{progress}%</span></p>
+      <p>{work.complete}/{total} done<span>{progress}%</span></p>
       <div className="stable-shift-track" aria-hidden="true">{Array.from({ length: 4 }, (_, index) => {
         const fill = Math.max(0, Math.min(100, progress * 4 - index * 100));
         return <span key={index} style={{ background: `linear-gradient(90deg, var(--gold) ${fill}%, #26331e ${fill}%)` }} />;
@@ -101,7 +101,7 @@ export function StableSummary({ title, metrics, activity, work, week, latestTask
       {activity.length > 0 ? <ul>{activity.slice(0, 3).map((item, index) => <li key={item.id}>
         <span aria-hidden="true" className="stable-activity-icon" data-tone={index}>{item.title.split(' ').slice(0, 2).map(word => word[0]).join('').toUpperCase()}</span>
         <div><strong>{item.title}</strong><small>{item.detail}</small></div>
-      </li>)}</ul> : <p>Recorded work will appear here.</p>}
+      </li>)}</ul> : <p>Rides, grooming and finished tasks show up here.</p>}
     </section>
   </aside>;
 }
@@ -117,7 +117,7 @@ export function StableCharts({ work, week }: { work: { open: number; complete: n
   const shares = [total ? 100 - resolved : 0, resolved, total ? dueToday / total * 100 : 0];
   return <div className="stable-chart-grid">
     <section className="stable-chart stable-distribution" aria-label="Work progress">
-      <h3>Work progress</h3><p>Task counts</p>
+      <h3>Progress</h3><p>Tasks</p>
       <div className="stable-progress">
         <div className="stable-progress-ring" aria-hidden="true">
           <svg viewBox="0 0 110 110">
@@ -128,11 +128,11 @@ export function StableCharts({ work, week }: { work: { open: number; complete: n
           </svg>
           <span>{total}<small>Tasks</small></span>
         </div>
-        <dl><div><dt>Open</dt><dd>{work.open}</dd></div><div><dt>Complete</dt><dd>{work.complete}</dd></div><div><dt>Due today</dt><dd>{dueToday}</dd></div></dl>
+        <dl><div><dt>To do</dt><dd>{work.open}</dd></div><div><dt>Done</dt><dd>{work.complete}</dd></div><div><dt>Due today</dt><dd>{dueToday}</dd></div></dl>
       </div>
     </section>
     <section className="stable-chart stable-forecast" aria-label="Scheduled care by day">
-      <div className="stable-panel-head"><div><h3>Care forecast</h3><p>Scheduled work by day</p></div><span className="stable-forecast-period"><CalendarDays size={12} /> Next {week.length} days <SlidersHorizontal size={12} /></span></div>
+      <div className="stable-panel-head"><div><h3>Coming up</h3><p>Tasks due each day</p></div><span className="stable-forecast-period"><CalendarDays size={12} /> Next {week.length} days <SlidersHorizontal size={12} /></span></div>
       <div className="stable-bars-layout">
         <div aria-hidden="true" className="stable-bar-scale">{[5, 4, 3, 2, 1, 0].map(mark => <span key={mark}>{mark * step}</span>)}</div>
         <ol className="stable-chart-bars" style={{ gridTemplateColumns: `repeat(${week.length}, minmax(0, 1fr))` }}>

@@ -42,7 +42,7 @@ try {
   let item = await db.vetItem.findFirstOrThrow({ where: { horseId: horse.id } });
   assert.equal(item.assignedMemberId, staff.member.id);
   const teamHtml = await (await fetch(base + '/team', { headers: { cookie: manager.cookie } })).text();
-  assert.ok(teamHtml.includes('Team tasks'));
+  assert.ok(teamHtml.includes('New farm task'));
   assert.ok(teamHtml.includes('Assign task'));
   assert.ok(teamHtml.includes('Recurring farrier'));
   assert.ok(!teamHtml.includes('Foreign care horse'));

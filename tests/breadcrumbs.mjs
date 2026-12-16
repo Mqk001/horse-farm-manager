@@ -25,7 +25,7 @@ try {
   const nav = page.getByRole('navigation', { name: 'Breadcrumb', exact: true });
   await expect(nav).toBeVisible();
   await expect(nav.getByRole('listitem')).toHaveCount(3);
-  await expect(nav.locator('[aria-current=page]')).toHaveText('Edit profile');
+  await expect(nav.locator('[aria-current=page]')).toHaveText('Edit');
   assert.equal(await nav.locator('[aria-current=page]').evaluate(el => el.tagName), 'SPAN');
   await expect(nav.getByRole('link', { name, exact: true })).toHaveAttribute('href', `/horses/${horse.id}`);
   await expect(nav.getByRole('link', { name, exact: true })).toHaveAttribute('title', name);
@@ -42,7 +42,7 @@ try {
   await expect(nav.getByRole('listitem')).toHaveCount(2);
   await expect(nav.locator('[aria-current=page]')).toHaveText(name);
   await nav.getByRole('link', { name: 'Horses', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Your horses', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Horses', exact: true })).toBeVisible();
   await expect(nav).toHaveCount(0);
   console.log('PASS: real horse hierarchy, nonlinked current page, phone truncation/full labels, clickable ancestors, unsaved-edit guard, and no breadcrumbs on shallow directory');
 } finally {

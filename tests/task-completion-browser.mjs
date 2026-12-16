@@ -106,7 +106,7 @@ try {
   await page.route('**/api/tasks/complete', async route => { await navigationHold; await route.continue(); });
   await button(tasks[4].title).click();
   await page.getByRole('link', { name: 'Horses', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Your horses', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Horses', exact: true })).toBeVisible();
   let horseReconciliations = 0;
   const countHorseRefresh = request => { if (request.headers().rsc === '1' && new URL(request.url()).pathname === '/horses') horseReconciliations++; };
   page.on('request', countHorseRefresh);
@@ -173,6 +173,7 @@ try {
   assert.ok(following > new Date());
   assert.deepEqual(await (await verify({ expectedDueDate: following.toISOString() })).json(), { status: 'retryable' });
   await page.reload();
+  if (await page.locator('.sheet-later').count()) await page.locator('.sheet-later > summary').click();
   const next = button('Recurring care for Completion horse').first();
   await expect(next).toBeVisible();
   await expect(next).toBeEnabled();

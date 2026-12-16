@@ -22,9 +22,9 @@ try {
   await context.addCookies([{ name: 'reinwell_farm', value: farm.id, url: base }]);
   const results = [];
   for (const [from, to, label, heading] of [
-    ['/dashboard', '/horses', 'Horses', 'Your horses'],
-    ['/horses', '/care', 'Care schedule', 'Care schedule'],
-    ['/care', '/team', 'Team', 'Your team'],
+    ['/dashboard', '/horses', 'Horses', 'Horses'],
+    ['/horses', '/care', 'Horse care', 'Horse care'],
+    ['/care', '/team', 'Team', 'Team'],
     ['/team', '/dashboard', 'Overview', /Good (morning|afternoon|evening)/],
   ]) {
     const page = await context.newPage(), errors = [];

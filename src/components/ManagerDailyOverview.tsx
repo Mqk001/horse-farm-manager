@@ -21,26 +21,25 @@ export async function ManagerDailyOverview({ farmId, userId }: { farmId: string;
   const reviews = [...groups.reviewCare, ...groups.reviewFarm].map(item => ({ ...item, kind: item.category === 'reviewCare' ? 'care' as const : 'farm' as const, title: title(item), cost: displayCost(item.costCents, item.costCurrency) })).sort((a, b) => b.date.getTime() - a.date.getTime()).slice(0, 5);
   const scope = `${userId}:${farmId}`;
   return <section aria-label="Manager daily overview" className="mb-8">
-    <header className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><h2 className="font-display text-3xl">Today’s priorities</h2><p className="mt-1 text-xs text-muted">Overdue work, open assignments, and completions waiting for review. Dates use UTC.</p></div><a href="/dashboard" className="text-sm font-semibold underline">Refresh overview</a></header>
+    <header className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><h2 className="font-display text-3xl">Needs attention</h2><p className="mt-1 text-xs text-muted">Overdue tasks, tasks nobody is assigned to, and finished tasks to review.</p></div><a href="/dashboard" className="text-sm font-semibold underline">Refresh</a></header>
     <div className="grid items-start gap-4 xl:grid-cols-3">
-      <section aria-label="Overdue work" className="premium-card min-w-0 rounded-2xl p-5"><h3 className="font-bold text-danger">Overdue work <span className="ml-2">{careCount + farmCount}</span></h3>
-        {overdue.length ? <ul className="mt-4 space-y-3">{overdue.map(item => <li key={item.id}><Link className="break-words text-sm font-semibold underline" href={item.href}>{item.title}</Link><p className="mt-1 text-xs text-muted">Due {displayDate(item.due)}</p></li>)}</ul> : <p className="mt-4 text-sm text-muted">No overdue work.</p>}
-        <Link href="/care" className="mt-5 inline-block text-xs font-bold text-gold">Open care schedule</Link>
+      <section aria-label="Overdue work" className="premium-card min-w-0 rounded-2xl p-5"><h3 className="font-bold text-danger">Overdue <span className="ml-2">{careCount + farmCount}</span></h3>
+        {overdue.length ? <ul className="mt-4 space-y-3">{overdue.map(item => <li key={item.id}><Link className="break-words text-sm font-semibold underline" href={item.href}>{item.title}</Link><p className="mt-1 text-xs text-muted">Due {displayDate(item.due)}</p></li>)}</ul> : <p className="mt-4 text-sm text-muted">Nothing overdue.</p>}
+        <Link href="/care" className="mt-5 inline-block text-xs font-bold text-gold">See horse care</Link>
       </section>
-      <section aria-label="Unassigned work" className="premium-card min-w-0 rounded-2xl p-5"><h3 className="font-bold text-gold">Unassigned work <span className="ml-2">{unassignedCareCount + unassignedFarmCount}</span></h3>
-        {unassigned.length ? <ul className="mt-4 space-y-3">{unassigned.map(item => <li key={item.id}><Link className="break-words text-sm font-semibold underline" href={item.href}>{item.title}</Link></li>)}</ul> : <p className="mt-4 text-sm text-muted">All scheduled work is assigned.</p>}
-        <Link href="/team#team-tasks-heading" className="mt-5 inline-block text-xs font-bold text-gold">Assign work in Team</Link>
+      <section aria-label="Unassigned work" className="premium-card min-w-0 rounded-2xl p-5"><h3 className="font-bold text-gold">Not assigned <span className="ml-2">{unassignedCareCount + unassignedFarmCount}</span></h3>
+        {unassigned.length ? <ul className="mt-4 space-y-3">{unassigned.map(item => <li key={item.id}><Link className="break-words text-sm font-semibold underline" href={item.href}>{item.title}</Link></li>)}</ul> : <p className="mt-4 text-sm text-muted">Every task has someone assigned.</p>}
+        <Link href="/team#team-tasks-heading" className="mt-5 inline-block text-xs font-bold text-gold">Assign tasks</Link>
       </section>
-      <section aria-label="Awaiting review" className="premium-card min-w-0 rounded-2xl p-5"><h3 className="font-bold text-gold">Awaiting review <span className="ml-2">{reviewCareCount + reviewFarmCount}</span></h3>
+      <section aria-label="Awaiting review" className="premium-card min-w-0 rounded-2xl p-5"><h3 className="font-bold text-gold">To review <span className="ml-2">{reviewCareCount + reviewFarmCount}</span></h3>
         {reviews.length ? <ul className="mt-4 space-y-4">{reviews.map(item => <OptimisticTaskRow as="li" taskKey={`review:${item.kind}:${item.id}`} label={item.title} key={`${item.kind}:${item.id}`} className="break-words border-b border-line pb-4 last:border-0">
-          <p className="text-sm font-semibold">{item.title}</p><p className="mt-1 text-xs text-muted">{item.by || 'Recorded completion'} · {displayDate(item.date)}</p>
-          {(item.notes || item.product || item.cost) && <details className="mt-2 text-xs"><summary className="cursor-pointer font-semibold">Completion details</summary>{item.product && <p className="mt-2">Product: {item.product}</p>}{item.cost && <p className="mt-2">Cost: {item.cost}</p>}{item.notes && <p className="mt-2 whitespace-pre-wrap">{item.notes}</p>}</details>}
-          <CareTaskForm action={dismissCompletedTask} optimistic="dismiss" className="mt-3" dismissalUndo={{ scope, id: item.id, kind: item.kind, title: item.title }}><input type="hidden" name="id" value={item.id} /><input type="hidden" name="kind" value={item.kind} /><button className="button-secondary !px-3 !py-2 !text-xs" aria-label={`Dismiss ${item.title}`}>Reviewed · dismiss</button></CareTaskForm>
-        </OptimisticTaskRow>)}</ul> : <p className="mt-4 text-sm text-muted">No completed work waiting for review.</p>}
-        <p className="mt-3 text-xs text-muted">Dismissing keeps the history record.</p><Link href="/team#completed-work" className="mt-3 inline-block text-xs font-bold text-gold">Review all completed work</Link>
+          <p className="text-sm font-semibold">{item.title}</p><p className="mt-1 text-xs text-muted">{item.by || 'Done'} · {displayDate(item.date)}</p>
+          {(item.notes || item.product || item.cost) && <details className="mt-2 text-xs"><summary className="cursor-pointer font-semibold">Notes</summary>{item.product && <p className="mt-2">Product: {item.product}</p>}{item.cost && <p className="mt-2">Cost: {item.cost}</p>}{item.notes && <p className="mt-2 whitespace-pre-wrap">{item.notes}</p>}</details>}
+          <CareTaskForm action={dismissCompletedTask} optimistic="dismiss" className="mt-3" dismissalUndo={{ scope, id: item.id, kind: item.kind, title: item.title }}><input type="hidden" name="id" value={item.id} /><input type="hidden" name="kind" value={item.kind} /><button className="button-secondary !px-3 !py-2 !text-xs" aria-label={`Dismiss ${item.title}`}>Mark reviewed</button></CareTaskForm>
+        </OptimisticTaskRow>)}</ul> : <p className="mt-4 text-sm text-muted">Nothing to review.</p>}
+        <Link href="/team#completed-work" className="mt-3 inline-block text-xs font-bold text-gold">See all finished tasks</Link>
       </section>
     </div>
-    <p className="mt-3 text-xs text-muted">Showing up to five items in each section; totals include all matching work.</p>
     <DismissalUndoNotice scope={scope} action={restoreDismissedTask} />
   </section>;
 }

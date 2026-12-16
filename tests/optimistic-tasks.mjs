@@ -80,7 +80,7 @@ try {
 
   await page.goto(base + '/team');
   const memberRow = page.locator('li').filter({ has: page.getByText(user.email, { exact: true }) }).first();
-  await memberRow.getByText('Assigned work', { exact: false }).click();
+  await memberRow.getByText('Tasks (', { exact: false }).click();
   const hayRow = page.locator('li').filter({ has: page.getByText('Optimistic refill hay', { exact: true }) }).last();
   held = await gate(true);
   await hayRow.getByRole('button', { name: 'Unassign', exact: true }).click();
@@ -94,7 +94,7 @@ try {
   await hayRow.getByRole('button', { name: 'Unassign', exact: true }).click();
   await expect(page.getByText('Optimistic refill hay · Unassigning…', { exact: true })).toBeVisible();
   held.release();
-  await expect(page.getByRole('heading', { name: 'Unassigned farm tasks' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Farm tasks not assigned' })).toBeVisible();
   assert.equal((await db.farmTask.findUnique({ where: { id: unassign.id } })).assignedMemberId, null);
   await held.stop();
 

@@ -39,12 +39,12 @@ try {
   await sampleMap.getByRole('button', { name: 'Care', exact: true }).click();
   await expect(northDetails.getByText('No sample care tasks here.')).toBeVisible();
   await northDetails.getByRole('button', { name: 'Close details', exact: true }).click();
-  await sampleMap.getByRole('button', { name: 'Locations', exact: true }).click();
+  await sampleMap.getByRole('button', { name: 'Areas', exact: true }).click();
   await sampleMap.getByRole('button', { name: 'List view', exact: true }).click();
   await sampleMap.getByRole('button', { name: /South Pasture/ }).click();
   const sampleTask = page.getByRole('button', { name: 'Complete sample task: Walk the fence line' });
   await expect(sampleTask).toHaveCount(0);
-  await page.getByRole('navigation', { name: 'Sample navigation' }).getByRole('button', { name: 'Care schedule' }).click();
+  await page.getByRole('navigation', { name: 'Sample navigation' }).getByRole('button', { name: 'Horse care' }).click();
   await expect(sampleTask).toBeVisible();
   await sampleTask.click();
   await expect(page.locator('[data-metric="done"]')).toHaveText(/Completed1/);
@@ -102,7 +102,7 @@ try {
   await page.route('**/api/tasks/complete', route => route.request().method() === 'POST'
     ? route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: 'Test rejection.' }) })
     : route.continue(), { times: 1 });
-  const complete = region.getByRole('button', { name: 'Mark Map water check complete' });
+  const complete = region.getByRole('button', { name: 'Complete Map water check' });
   await complete.click();
   await expect(region.getByRole('alert')).toContainText('Test rejection');
   await expect(complete).toBeEnabled();

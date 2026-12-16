@@ -45,11 +45,11 @@ try {
  await expect(page.locator('p[role=alert]')).toContainText('Choose a JPEG');
  await selectCrop();
  await page.route('**/api/horses/*/photo',route=>route.request().method()==='POST'?route.fulfill({status:500,contentType:'application/json',body:'{"error":"Simulated photo save failure"}'}):route.continue());
- await page.getByRole('button',{name:'Create profile',exact:true}).click();
+ await page.getByRole('button',{name:'Add horse',exact:true}).click();
  await expect(page.locator('p[role=alert]')).toContainText('Profile saved, but the photo could not be saved');
  assert.equal(await db.horse.count({where:{farmId:farms[0].id,name:'Photo test horse'}}),1);
  const horse=await db.horse.findFirstOrThrow({where:{farmId:farms[0].id,name:'Photo test horse'}});
- await page.unroute('**/api/horses/*/photo');await page.getByRole('button',{name:'Create profile',exact:true}).click();
+ await page.unroute('**/api/horses/*/photo');await page.getByRole('button',{name:'Add horse',exact:true}).click();
  await expect(page.getByRole('heading',{name:horse.name,level:1,exact:true})).toBeVisible();
  assert.equal(await db.horse.count({where:{farmId:farms[0].id,name:horse.name}}),1,'Retry updates the already-created horse');
  const image=page.getByAltText(horse.name+' photo');await expect(image).toBeVisible();await expect.poll(()=>image.evaluate(el=>el.naturalWidth)).toBe(640);
@@ -68,11 +68,11 @@ try {
  assert.equal((await request(context,endpoint,{method:'POST',headers:{'Content-Type':'image/jpeg'},data:Buffer.alloc(256*1024+1)})).status(),413);
  assert.equal((await request(context,endpoint,{method:'POST',headers:{'Content-Type':'image/png'},data:source})).status(),415);
  assert.equal((await request(context,'/api/horses/'+horse.id,{method:'PUT',headers:{'Content-Type':'application/json'},data:{notes:'x'.repeat(66000)}})).status(),413,'Other request limits stay 64KiB');
- await page.goto(base+`/horses/${horse.id}/edit`);await selectCrop('Home');await page.getByRole('button',{name:'Save changes',exact:true}).click();
+ await page.goto(base+`/horses/${horse.id}/edit`);await selectCrop('Home');await page.getByRole('button',{name:'Save',exact:true}).click();
  await expect(page.getByRole('heading',{name:horse.name,level:1,exact:true})).toBeVisible();stored=await db.horsePhoto.findUniqueOrThrow({where:{horseId:horse.id}});assert.notEqual(stored.version,originalVersion);
  await page.goto(base+`/horses/${horse.id}/edit`);await page.getByRole('button',{name:'Remove photo',exact:true}).click();
  await expect(page.getByText('Photo will be removed when you save.')).toBeVisible();assert.ok(await db.horsePhoto.findUnique({where:{horseId:horse.id}}));
- await page.getByRole('button',{name:'Save changes',exact:true}).click();await expect(page.getByRole('heading',{name:horse.name,level:1,exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Save',exact:true}).click();await expect(page.getByRole('heading',{name:horse.name,level:1,exact:true})).toBeVisible();
  assert.equal(await db.horsePhoto.findUnique({where:{horseId:horse.id}}),null);assert.equal((await db.horse.findUniqueOrThrow({where:{id:horse.id}})).photo,null);assert.equal((await request(context,endpoint)).status(),404);
  const valid=await sharp({create:{width:640,height:640,channels:3,background:'#555'}}).jpeg().toBuffer();assert.equal((await request(context,endpoint,{method:'POST',headers:{'Content-Type':'image/jpeg'},data:valid})).status(),200);
  await db.horse.delete({where:{id:horse.id}});assert.equal(await db.horsePhoto.count({where:{horseId:horse.id}}),0,'Horse deletion cleans up stored image');

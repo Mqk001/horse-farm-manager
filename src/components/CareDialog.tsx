@@ -16,14 +16,14 @@ export function CareDialog({ children, action, disabled }: { children: ReactNode
     finally { setBusy(false); }
   }
   return <div>
-    <button disabled={disabled} className="button-primary" onClick={() => { setSaved(false); setError(''); setOpen(true); }}>Schedule care</button>
+    <button disabled={disabled} className="button-primary" onClick={() => { setSaved(false); setError(''); setOpen(true); }}>Add horse care</button>
     {disabled && <p className="mt-2 text-xs">Add a horse before scheduling care.</p>}
-    {saved && <p role="status" className="form-success mt-3">Care added to the schedule.</p>}
-    {open && <Dialog title="Schedule care" onClose={() => setOpen(false)} busy={busy}>
+    {saved && <p role="status" className="form-success mt-3">Horse care added.</p>}
+    {open && <Dialog title="Add horse care" onClose={() => setOpen(false)} busy={busy}>
       <form onSubmit={submit} className="reinwell-form">
         <fieldset disabled={busy} className="grid gap-5 sm:grid-cols-2">{children}</fieldset>
         {error && <p role="alert" className="form-error mt-5">{error}</p>}
-        <div className="mt-6 flex gap-3"><button disabled={busy} className="button-primary">{busy ? 'Saving…' : 'Add to schedule'}</button><button disabled={busy} type="button" className="button-secondary" onClick={() => setOpen(false)}>Cancel</button></div>
+        <div className="mt-6 flex gap-3"><button disabled={busy} className="button-primary">{busy ? 'Saving…' : 'Add'}</button><button disabled={busy} type="button" className="button-secondary" onClick={() => setOpen(false)}>Cancel</button></div>
       </form>
     </Dialog>}
   </div>;

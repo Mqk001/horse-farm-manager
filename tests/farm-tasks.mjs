@@ -46,7 +46,7 @@ try {
   const task = await db.farmTask.findFirstOrThrow({ where: { farmId: farm.id } });
   const team = await (await fetch(base+'/team', { headers: { cookie: manager.cookie } })).text();
   assert.ok(team.includes('Clean the tack room'));
-  assert.ok(team.indexOf('farm-members-heading') < team.lastIndexOf('Invite a teammate'));
+  assert.ok(team.indexOf('farm-members-heading') < team.lastIndexOf('Invite someone'));
   const mine = await (await fetch(base+'/dashboard', { headers: { cookie: staff.cookie } })).text();
   assert.ok(mine.split('aria-label="My tasks"')[1].split('</section>')[0].includes('Clean the tack room'));
   const theirs = await (await fetch(base+'/dashboard', { headers: { cookie: colleague.cookie } })).text();
@@ -60,7 +60,7 @@ try {
   assert.equal(completions.filter(status => status === 200).length, 2); // Safe idempotent retries retain one original completion.
   assert.equal((await db.farmTask.findUniqueOrThrow({ where: { id: task.id } })).completedByName, 'Colleague');
   const completedTeam = await (await fetch(base+'/team', { headers: { cookie: manager.cookie } })).text();
-  assert.ok(completedTeam.includes('Completed work'));
+  assert.ok(completedTeam.includes('Done, to review'));
   assert.ok(completedTeam.includes('Dismiss Clean the tack room'));
   assert.equal(await action('dismissCompletedTask', {id:task.id,kind:'farm'}, staff.cookie),500);
   assert.equal(await action('dismissCompletedTask', {id:task.id,kind:'farm'}, foreign.cookie),500);

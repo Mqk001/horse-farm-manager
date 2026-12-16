@@ -56,7 +56,7 @@ try {
   await confirm.click(); await expect(dialog.getByRole('alert')).toContainText('Simulated deletion failure');
   assert.ok(await db.horse.findUnique({ where: { id: horse.id } }));
   await page.unroute(`**/api/horses/${horse.id}`, rejectDelete);
-  await confirm.click(); await expect(page.getByRole('heading', { name: 'Your horses', exact: true })).toBeVisible();
+  await confirm.click(); await expect(page.getByRole('heading', { name: 'Horses', exact: true })).toBeVisible();
   assert.equal(await db.horse.findUnique({ where: { id: horse.id } }), null);
 
   await page.goto(base + '/team');

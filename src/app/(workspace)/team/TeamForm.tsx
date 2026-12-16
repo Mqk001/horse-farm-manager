@@ -42,7 +42,7 @@ export default function TeamForm() {
       {process.env.NODE_ENV === 'development' && invitationUrl && <a href={invitationUrl} className="text-sm text-gold underline sm:col-span-2">Open local test invitation</a>}
       {result && <p role={result.ok ? 'status' : 'alert'} className={`sm:col-span-2 ${result.ok ? 'form-success' : 'form-error'}`}>{result.message}</p>}
       <div className="sm:col-span-2">
-        <button className="button-primary" disabled={loading}>{loading ? 'Sending invitation…' : 'Send invitation'}</button>
+        <button className="button-primary" disabled={loading}>{loading ? 'Sending invite…' : 'Send invite'}</button>
       </div>
     </form>
   );

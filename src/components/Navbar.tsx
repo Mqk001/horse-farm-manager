@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { ArrowLeftRight, Building2, CalendarDays, ChevronRight, Fence, Home, Loader2, LogOut, Map, Menu, PanelLeft, Plus, Users, X } from 'lucide-react';
+import { ArrowLeftRight, Building2, CalendarDays, ChevronRight, Fence, Home, Loader2, LogOut, Map, Menu, PanelLeft, Users, X } from 'lucide-react';
 import { canManageFarm } from '@/lib/permissions';
 import { readWorkspaceSnapshot, invalidateWorkspaceSnapshot, subscribeWorkspaceSnapshot } from '@/lib/workspace-client-cache';
 import { WorkspacePrefetch } from './WorkspacePrefetch';
@@ -11,8 +11,9 @@ import { WorkspaceLink } from './WorkspaceLink';
 const navigation = [
   { href: '/dashboard', label: 'Overview', icon: Home },
   { href: '/horses', label: 'Horses', icon: Fence },
-  { href: '/care', label: 'Care schedule', icon: CalendarDays },
+  { href: '/care', label: 'Horse care', icon: CalendarDays },
   { href: '/team', label: 'Team', icon: Users, manager: true },
+  { href: '/farm-map', label: 'Farm map', icon: Map, manager: true },
 ];
 
 type SidebarProps = {
@@ -34,14 +35,6 @@ function SidebarContents({ pathname, manager, close, signOut, navigate }: Sideba
           {active && <ChevronRight size={14} className="workspace-link-chevron" aria-hidden="true" />}
         </WorkspaceLink>;
       })}
-      {manager && <>
-        <WorkspaceLink href="/horses/new" onClick={close} onNavigate={() => navigate('/horses/new', 'Add a horse')} title="Add a horse" className="workspace-nav-link">
-          <Plus size={19} aria-hidden="true" /><span className="workspace-link-text">Add a horse</span>
-        </WorkspaceLink>
-        <WorkspaceLink href="/farm-map" onClick={close} onNavigate={() => navigate('/farm-map', 'Map editor')} title="Map editor" className="workspace-nav-link" aria-current={pathname === '/farm-map' ? 'page' : undefined}>
-          <Map size={19} aria-hidden="true" /><span className="workspace-link-text">Map editor</span>
-        </WorkspaceLink>
-      </>}
     </nav>
     <div className="workspace-account">
       <WorkspaceLink href="/onboarding" onClick={close} onNavigate={() => navigate('/onboarding', 'Switch farm')} title="Switch farm" className="workspace-nav-link">

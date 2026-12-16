@@ -61,15 +61,15 @@ export function HorseSearchFilters({ query, status, overdue, sort, scope }: { qu
   function submit(event: FormEvent) { event.preventDefault(); navigate(); }
   return <form className="reinwell-form premium-card mb-5 grid gap-x-4 gap-y-3 rounded-2xl p-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))]" action="/horses" onSubmit={submit} aria-label="Find horses">
     <div>
-      <label htmlFor="horse-search">Search horses <span className="font-normal text-muted">/ to focus</span></label>
+      <label htmlFor="horse-search">Search</label>
       <input ref={input} id="horse-search" type="search" name="q" value={text} onChange={event => setText(event.target.value)} onKeyDown={keyboard} maxLength={100} placeholder="Name or breed — typos welcome" autoComplete="off" aria-controls="horse-results" aria-describedby="horse-search-status" className="mt-2" />
 
     </div>
     <label>Status<select name="status" value={status} onChange={event => navigate({ status: event.target.value }, false)}><option value="">All statuses</option>{Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-    <label>Care needs<select name="overdue" value={overdue} onChange={event => navigate({ overdue: event.target.value }, false)}><option value="">All horses</option><option value="yes">Overdue ride or grooming</option></select></label>
+    <label>Show<select name="overdue" value={overdue} onChange={event => navigate({ overdue: event.target.value }, false)}><option value="">All horses</option><option value="yes">Overdue for a ride or grooming</option></select></label>
     <label>Sort by<select name="sort" value={sort} onChange={event => navigate({ sort: event.target.value }, false)}><option value="">{text.trim() ? 'Best match' : 'Name A–Z'}</option><option value="name-desc">Name Z–A</option><option value="recent">Most recent ride</option></select></label>
     <div className="col-span-full flex flex-wrap items-center gap-x-4 gap-y-2">
-      <button className="button-primary" disabled={pending}>Search</button><a className="button-secondary" href="/horses">Clear filters</a>
+      <button className="button-primary" disabled={pending}>Search</button><a className="button-secondary" href="/horses">Reset</a>
       <p id="horse-search-status" role="status" className="min-h-8 max-w-full text-xs leading-4 text-muted sm:min-h-0">{pending ? 'Searching…' : 'Search updates as you type. Enter searches now; ↓ moves to suggestions or results.'}</p>
     </div>
     <div className="col-span-full min-h-10 border-t border-line pt-2">

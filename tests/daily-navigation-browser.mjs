@@ -51,7 +51,7 @@ try {
     await new Promise(resolve => setTimeout(resolve, 500));
     const response = await route.fetch();
     const body = await response.body();
-    requests.push({ path: new URL(route.request().url()).pathname, prefetch: route.request().headers()['next-router-prefetch'], full: body.toString().includes('Your team') || body.toString().includes('Your horses') || body.toString().includes('Care schedule') || body.toString().includes('Farm overview') });
+    requests.push({ path: new URL(route.request().url()).pathname, prefetch: route.request().headers()['next-router-prefetch'], full: body.toString().includes('Farm tasks and the people who do them.') || body.toString().includes('Profiles, rides and grooming for each horse.') || body.toString().includes('Vaccines, farrier visits and other care, by due date.') || body.toString().includes('Farm overview') });
     await route.fulfill({ response, body });
     if (!route.request().headers()['next-router-prefetch'] && requests.at(-1).full) warm.add(new URL(route.request().url()).pathname);
   });
@@ -62,7 +62,7 @@ try {
   let documents = 0, rsc = 0;
   page.on('request', request => { if (request.resourceType() === 'document') documents++; if (request.headers().rsc === '1') rsc++; });
   const results = [];
-  for (const [label, heading] of [['Horses', 'Your horses'], ['Care schedule', 'Care schedule'], ['Team', 'Your team'], ['Overview', /Good (morning|afternoon|evening)/]]) {
+  for (const [label, heading] of [['Horses', 'Horses'], ['Horse care', 'Horse care'], ['Team', 'Team'], ['Overview', /Good (morning|afternoon|evening)/]]) {
     if (width < 1024) await page.getByRole('button', { name: 'Open navigation', exact: true }).click();
     const beforeRequests = rsc, start = Date.now();
     await page.getByRole('link', { name: label, exact: true }).evaluate(el => el.click());
@@ -81,7 +81,7 @@ try {
     await (await reconciled).body();
     if (width < 1024) await page.getByRole('button', { name: 'Open navigation', exact: true }).click();
     await page.getByRole('link', { name: 'Team', exact: true }).evaluate(el => el.click());
-    await expect(page.getByRole('heading', { name: 'Your team', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Team', exact: true })).toBeVisible();
     await expect(page.locator(`option[value="farm:${firstTask.id}"]`)).toHaveCount(0);
   }
   assert.equal(documents, 0); assert.deepEqual(errors, []);
